@@ -90,3 +90,27 @@ def test_a_misspelt_site_list_is_a_503_that_names_it(memory_source, fetch, monke
     response = client.get("/search", params={"q": "willow lanterns", "web": "always"})
     assert response.status_code == 503 and "lrclibb" in response.json()["detail"]
     assert client.get("/web").json()["available"] is False
+
+
+def test_a_repeated_press_waits_out_the_cooldown_per_viewer(memory_source, fetch, asked, lrclib_only):
+    app = mk_app(sources=[memory_source], store={}, web_on_request=True, fetch=fetch, web_cooldown=60)
+
+    @app.middleware("http")
+    async def as_viewer(request, call_next):  # what the host's login does: say who is asking
+        request.state.user_id = request.headers.get("x-test-viewer")
+        return await call_next(request)
+
+    client = TestClient(app)
+    press = {"q": "willow lanterns", "web": "always"}
+    assert client.get("/search", params=press, headers={"x-test-viewer": "ann"}).status_code == 200
+    again = client.get("/search", params=press, headers={"x-test-viewer": "ann"})
+    assert again.status_code == 429 and int(again.headers["Retry-After"]) >= 1
+    assert len(asked) == 1  # the refused press asked no site
+    assert client.get("/search", params=press, headers={"x-test-viewer": "bob"}).status_code == 200
+    assert client.get("/search", params={"q": "willow lanterns"}, headers={"x-test-viewer": "ann"}).status_code == 200  # typing is never limited
+
+
+def test_a_zero_cooldown_turns_the_limit_off(memory_source, fetch, lrclib_only):
+    client = TestClient(mk_app(sources=[memory_source], store={}, web_on_request=True, fetch=fetch, web_cooldown=0))
+    press = {"q": "willow lanterns", "web": "always"}
+    assert [client.get("/search", params=press).status_code for _ in range(3)] == [200, 200, 200]
