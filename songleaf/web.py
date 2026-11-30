@@ -221,6 +221,7 @@ def mk_app(
     get_json=None,
     web_search: str = "off",
     web_on_request: bool = False,
+    web_cooldown: float = 5.0,
     fetch=None,
 ):
     """The FastAPI app. ``sources`` and ``store`` are the seams of :mod:`songleaf.tools`;
@@ -233,6 +234,9 @@ def mk_app(
     "Search the web" control; songleaf#62): the sites asked are the configured ones
     (``$SONGLEAF_WEB_SITES``, else LRCLIB), and it needs the ``online`` extra. ``fetch``
     (``url -> text``) is how those requests are made (default: ``online.polite_fetch``).
+    ``web_cooldown`` is the seconds a viewer must wait between two such requests (a
+    stuck or repeated press gets a 429 with ``Retry-After``; 0 turns it off): each press
+    makes requests to the sites and writes to the store every viewer shares.
 
     ``image_scale`` is pixels per PDF point for ``/sheet.png`` (2: an A4 page is
     1190 pixels wide, sharp on a phone). ``get_json`` is how ``POST /sync`` reaches
@@ -244,6 +248,8 @@ def mk_app(
 
     app = FastAPI(title=title)
     pdfium_lock = threading.Lock()  # pdfium is not thread-safe; reportlab needs none
+    web_pressed: dict[str, float] = {}  # viewer -> time of their last web search
+    web_lock = threading.Lock()
 
     for error_type, status in ERROR_STATUS.items():
 
@@ -254,6 +260,7 @@ def mk_app(
 
     @app.get("/search")
     def search(
+        request: Request,
         q: str = Query("", max_length=_MAX_QUERY_CHARS),
         title: str = "",
         artist: str = "",
@@ -278,6 +285,18 @@ def mk_app(
                 reason = reason or str(error)
             if reason:
                 raise HTTPException(503, reason)
+            if web_cooldown > 0:
+                viewer, now = viewer_of(request), time.monotonic()
+                with web_lock:
+                    wait = web_pressed.get(viewer, -web_cooldown) + web_cooldown - now
+                    if wait <= 0:
+                        web_pressed[viewer] = now
+                if wait > 0:
+                    raise HTTPException(
+                        429,
+                        f"Searched the web a moment ago; try again in {wait:.0f} s",
+                        headers={"Retry-After": str(max(1, round(wait)))},
+                    )
             mode = web
         if title or artist or lyrics:  # the narrower search: no lists
             return tools.search(
