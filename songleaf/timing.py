@@ -30,9 +30,11 @@ view.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import replace
+from functools import partial
 
 from songleaf.model import Annotation, Song
 
@@ -57,6 +59,9 @@ DFLT_MIN_F1 = 0.5
 #: Anchor alignment: words shorter than this match only exactly and count for less.
 DFLT_MIN_WORD_LEN = 3
 DFLT_SHORT_WORD_WEIGHT = 0.3
+#: A prefix match (a syllable of a word, a word inside a longer one) counts for a bit
+#: less than an equal word, so exact words win a tie.
+DFLT_PREFIX_WEIGHT = 0.8
 #: How long the last LRC line is taken to last, and the longest a line is stretched
 #: over (an instrumental gap after a line must not spread its words across the gap).
 DFLT_LAST_LINE_MS = 3000
@@ -154,39 +159,57 @@ def align_lrc(
     return pairs
 
 
+def _norm_words(text) -> list[str]:
+    """The words of a text for matching: accents, case and apostrophes removed.
+
+    >>> _norm_words("It's the café, I'm told")
+    ['its', 'the', 'cafe', 'im', 'told']
+    """
+    folded = unicodedata.normalize("NFKD", text or "")
+    folded = "".join(c for c in folded if not unicodedata.combining(c)).casefold()
+    return _WORD.findall(re.sub(r"(?<=\w)['\u2019\u02bc](?=\w)", "", folded))
+
+
 def _anchor_word(word) -> str:
-    """The comparable form of an anchor: casefolded letters and digits, ``""`` for none."""
-    return "".join(_WORD.findall((word or "").casefold()))
+    """The comparable form of an anchor: its normalised words joined, ``""`` for none."""
+    return "".join(_norm_words(word))
 
 
-def _word_score(a: str, b: str, *, min_len: int, short_weight: float) -> float:
-    """How well two normalised words match: 0, ``short_weight`` or 1.
+def _word_score(
+    a: str, b: str, *, min_len: int, short_weight: float, prefix_weight: float
+) -> float:
+    """How well two normalised words match: 0, ``short_weight``, ``prefix_weight`` or 1.
 
-    Words of ``min_len`` letters or more match when one is a prefix of the other, so a
-    syllable (``mar-``) matches its word (``mary``); shorter ones must be equal.
+    Words of ``min_len`` letters or more match when one is a prefix of the other (an
+    equal word scores 1, a prefix ``prefix_weight``), so a syllable (``mar-``) matches
+    its word (``mary``); shorter ones must be equal and score ``short_weight``.
 
-    >>> _word_score("mar", "mary", min_len=3, short_weight=0.3)
+    >>> _word_score("mary", "mary", min_len=3, short_weight=0.3, prefix_weight=0.8)
     1.0
-    >>> _word_score("a", "a", min_len=3, short_weight=0.3)
+    >>> _word_score("mar", "mary", min_len=3, short_weight=0.3, prefix_weight=0.8)
+    0.8
+    >>> _word_score("a", "a", min_len=3, short_weight=0.3, prefix_weight=0.8)
     0.3
-    >>> _word_score("mar", "stream", min_len=3, short_weight=0.3)
+    >>> _word_score("mar", "stream", min_len=3, short_weight=0.3, prefix_weight=0.8)
     0.0
     """
     if not a or not b:
         return 0.0
     if len(a) >= min_len and len(b) >= min_len:
-        return 1.0 if a.startswith(b) or b.startswith(a) else 0.0
+        if a == b:
+            return 1.0
+        return prefix_weight if a.startswith(b) or b.startswith(a) else 0.0
     return short_weight if a == b else 0.0
 
 
 def _lrc_word_times(lrc, *, last_line_ms, max_line_ms) -> list[tuple[str, float]]:
     """``(word, seconds)`` for every word of the LRC, in order.
 
-    A word's time is its line's start, moved on by the word's share of the line (the
-    line lasts until the next one starts, but at most ``max_line_ms``).
+    A word's time is its line's start, moved on by the word's share of the line. A line
+    lasts until the next line starts (an empty line, which marks where the singing stops,
+    counts), but at most ``max_line_ms``.
     """
-    lines = [(ms, _WORD.findall(text.casefold())) for ms, text in lrc]
-    lines = [(ms, words) for ms, words in lines if words]
+    lines = sorted(((ms, _norm_words(text)) for ms, text in lrc), key=lambda ln: ln[0])
     stream = []
     for k, (ms, words) in enumerate(lines):
         nxt = lines[k + 1][0] if k + 1 < len(lines) else ms + last_line_ms
@@ -201,6 +224,7 @@ def align_anchors(
     *,
     min_word_len: int = DFLT_MIN_WORD_LEN,
     short_word_weight: float = DFLT_SHORT_WORD_WEIGHT,
+    prefix_weight: float = DFLT_PREFIX_WEIGHT,
     last_line_ms: int = DFLT_LAST_LINE_MS,
     max_line_ms: int = DFLT_MAX_LINE_MS,
 ) -> list[dict]:
@@ -216,7 +240,12 @@ def align_anchors(
     - ``"high"``: the anchor matched a word of the LRC;
     - ``"interpolated"``: no match, timed between its matched neighbours;
     - ``"no_lyric"``: the anchor is ``None`` (or has no letters), timed likewise;
-    - ``"unmatched"``: no match and no neighbour on one side; ``t_s`` is ``None``.
+    - ``"unmatched"``: no match and no neighbour on one side; ``t_s`` is ``None``
+      (as it is for a ``"no_lyric"`` anchor before the first match or after the last).
+
+    Matching ignores case, accents and apostrophes. When a word repeats in the LRC, an
+    anchor takes its earliest occurrence that keeps the order, so a chart that prints
+    only the first chorus is not pulled to the last.
 
     There is no repeat handling: a long run of ``"interpolated"`` or ``"unmatched"``
     signals that the chart and the recording differ in structure. Memory is
@@ -231,8 +260,11 @@ def align_anchors(
     stream = _lrc_word_times(lrc, last_line_ms=last_line_ms, max_line_ms=max_line_ms)
     pairs = [i for i, w in enumerate(words) if w]
     n, m = len(pairs), len(stream)
-    score = lambda a, b: _word_score(  # noqa: E731
-        a, b, min_len=min_word_len, short_weight=short_word_weight
+    score = partial(
+        _word_score,
+        min_len=min_word_len,
+        short_weight=short_word_weight,
+        prefix_weight=prefix_weight,
     )
     table = [[0.0] * (m + 1) for _ in range(n + 1)]
     for i in range(1, n + 1):
@@ -246,13 +278,13 @@ def align_anchors(
     i, j = n, m
     while i > 0 and j > 0:
         gain = score(words[pairs[i - 1]], stream[j - 1][0])
-        if gain and table[i][j] == table[i - 1][j - 1] + gain:
+        if table[i][j] == table[i][j - 1]:  # skip the LRC word: the earliest match wins
+            j -= 1
+        elif gain and table[i][j] == table[i - 1][j - 1] + gain:
             times[pairs[i - 1]] = stream[j - 1][1]
             i, j = i - 1, j - 1
-        elif table[i][j] == table[i - 1][j]:
-            i -= 1
         else:
-            j -= 1
+            i -= 1
     matched = sorted(times)
     result = []
     for index, anchor in enumerate(anchors):
@@ -279,7 +311,8 @@ def with_anchor_times(
     ``anchors`` is a list of ``(offset, word)``: the song offset each anchor sits at and
     the word or syllable under it (``None`` for none). Each annotation is a point at the
     offset, ``body={"ms", "source", "confidence"}``, like :func:`with_lrc`'s plus the
-    confidence of :func:`align_anchors`; anchors left without a time get none.
+    confidence of :func:`align_anchors`; anchors left without a time get none. Every earlier ``"time"`` annotation is replaced,
+    as :func:`with_lrc` does, so line times and anchor times do not mix.
 
     >>> from songleaf.model import Song
     >>> song = Song("Mary had a little lamb")
@@ -288,6 +321,9 @@ def with_anchor_times(
     [(0, 10000, 'high'), (12, 11800, 'high')]
     """
     anchors = list(anchors)
+    offsets = [at for at, _ in anchors]
+    if offsets != sorted(offsets):
+        raise ValueError("anchors must be in song order: their offsets are not increasing")
     aligned = align_anchors([w for _, w in anchors], parse_lrc(lrc_text), **align_kwargs)
     times = [
         Annotation(

@@ -98,3 +98,37 @@ def test_with_anchor_times_makes_time_annotations_with_confidence():
     assert notes[0].body["ms"] == 10000 and notes[0].body["source"] == "lrc"
     again = with_anchor_times(timed, anchors, "[00:10.00]Paper boats on the stream")
     assert len(again.of_kind("time")) == 2  # earlier times are replaced, not stacked
+
+
+def test_a_repeated_chorus_takes_its_earliest_occurrence():
+    lrc = parse_lrc("[00:10.00]hello world\n[00:20.00]verse words here\n[00:30.00]hello world")
+    result = align_anchors(["hello", "world"], lrc)
+    assert [r["t_s"] for r in result] == [10.0, 14.0]
+
+
+def test_an_empty_line_ends_the_previous_line():
+    lrc = parse_lrc("[00:10.00]one two three four\n[00:12.00]\n[00:40.00]five")
+    (four,) = align_anchors(["four"], lrc)
+    assert four["t_s"] == 11.5
+
+
+def test_apostrophes_accents_and_case_are_ignored():
+    lrc = parse_lrc("[00:10.00]It\u2019s a caf\u00e9, I'm told")
+    result = align_anchors(["IT'S", "cafe\u0301", "Im"], lrc)
+    assert [r["confidence"] for r in result] == ["high"] * 3
+
+
+def test_an_equal_word_beats_a_prefix_of_a_longer_one():
+    lrc = parse_lrc("[00:10.00]these\n[00:20.00]the")
+    (hit,) = align_anchors(["the"], lrc)
+    assert hit["t_s"] == 20.0
+
+
+def test_an_unsorted_lrc_is_sorted():
+    shuffled = list(reversed(LRC))
+    assert align_anchors(["Mary"], shuffled) == align_anchors(["Mary"], LRC)
+
+
+def test_anchors_out_of_song_order_are_refused():
+    with pytest.raises(ValueError, match="song order"):
+        with_anchor_times(Song("a b"), [(2, "b"), (0, "a")], "[00:01.00]a b")
