@@ -10,6 +10,12 @@
   ``body={"ms": 61230, "source": "lrc"}``. **Only the times are kept, never the
   LRC's text**, so a song's lyrics stay the ones it was imported with.
 
+- **Sparse anchors** (:func:`align_anchors`, :func:`with_anchor_times`): a chart that
+  prints only a word or syllable under each chord cannot be aligned line by line. The
+  anchors are aligned to the LRC's word stream as a whole (a weighted longest common
+  subsequence), so one bad spot does not desynchronise the rest; each time carries a
+  ``confidence``.
+
 The page then follows the recording: the line whose time has come scrolls into
 view.
 
@@ -48,6 +54,13 @@ MEDIA_LINKS: dict[str, re.Pattern] = {
     ),
 }
 DFLT_MIN_F1 = 0.5
+#: Anchor alignment: words shorter than this match only exactly and count for less.
+DFLT_MIN_WORD_LEN = 3
+DFLT_SHORT_WORD_WEIGHT = 0.3
+#: How long the last LRC line is taken to last, and the longest a line is stretched
+#: over (an instrumental gap after a line must not spread its words across the gap).
+DFLT_LAST_LINE_MS = 3000
+DFLT_MAX_LINE_MS = 8000
 
 
 def media_id(service: str, text: str) -> str:
@@ -139,6 +152,157 @@ def align_lrc(
             pairs.append((window[best[1]].start, ms))
             cursor += best[1] + 1
     return pairs
+
+
+def _anchor_word(word) -> str:
+    """The comparable form of an anchor: casefolded letters and digits, ``""`` for none."""
+    return "".join(_WORD.findall((word or "").casefold()))
+
+
+def _word_score(a: str, b: str, *, min_len: int, short_weight: float) -> float:
+    """How well two normalised words match: 0, ``short_weight`` or 1.
+
+    Words of ``min_len`` letters or more match when one is a prefix of the other, so a
+    syllable (``mar-``) matches its word (``mary``); shorter ones must be equal.
+
+    >>> _word_score("mar", "mary", min_len=3, short_weight=0.3)
+    1.0
+    >>> _word_score("a", "a", min_len=3, short_weight=0.3)
+    0.3
+    >>> _word_score("mar", "stream", min_len=3, short_weight=0.3)
+    0.0
+    """
+    if not a or not b:
+        return 0.0
+    if len(a) >= min_len and len(b) >= min_len:
+        return 1.0 if a.startswith(b) or b.startswith(a) else 0.0
+    return short_weight if a == b else 0.0
+
+
+def _lrc_word_times(lrc, *, last_line_ms, max_line_ms) -> list[tuple[str, float]]:
+    """``(word, seconds)`` for every word of the LRC, in order.
+
+    A word's time is its line's start, moved on by the word's share of the line (the
+    line lasts until the next one starts, but at most ``max_line_ms``).
+    """
+    lines = [(ms, _WORD.findall(text.casefold())) for ms, text in lrc]
+    lines = [(ms, words) for ms, words in lines if words]
+    stream = []
+    for k, (ms, words) in enumerate(lines):
+        nxt = lines[k + 1][0] if k + 1 < len(lines) else ms + last_line_ms
+        span = min(max(nxt - ms, 0), max_line_ms)
+        stream += [(w, (ms + span * i / len(words)) / 1000) for i, w in enumerate(words)]
+    return stream
+
+
+def align_anchors(
+    anchors,
+    lrc,
+    *,
+    min_word_len: int = DFLT_MIN_WORD_LEN,
+    short_word_weight: float = DFLT_SHORT_WORD_WEIGHT,
+    last_line_ms: int = DFLT_LAST_LINE_MS,
+    max_line_ms: int = DFLT_MAX_LINE_MS,
+) -> list[dict]:
+    """Times for sparse word anchors: ``[{"index", "t_s", "confidence"}]``, one per anchor.
+
+    ``anchors`` is the ordered words or syllables printed under chords (or any other
+    annotation), ``None`` for an anchor over a rest or a held note; ``lrc`` is
+    :func:`parse_lrc`'s output. The alignment is global and in order (a weighted longest
+    common subsequence of the anchors' words against the LRC's word stream), so one bad
+    spot, an ad lib missing from the LRC or a section the chart repeats, cannot
+    desynchronise what follows. ``confidence`` says where each time came from:
+
+    - ``"high"``: the anchor matched a word of the LRC;
+    - ``"interpolated"``: no match, timed between its matched neighbours;
+    - ``"no_lyric"``: the anchor is ``None`` (or has no letters), timed likewise;
+    - ``"unmatched"``: no match and no neighbour on one side; ``t_s`` is ``None``.
+
+    There is no repeat handling: a long run of ``"interpolated"`` or ``"unmatched"``
+    signals that the chart and the recording differ in structure. Memory is
+    O(anchors x words), fine for a song.
+
+    >>> lrc = [(10000, "Mary had a little lamb"), (14000, "its fleece was white")]
+    >>> [(r["index"], r["t_s"], r["confidence"]) for r in
+    ...  align_anchors(["Mar-", None, "lit-", "lamb", "fleece"], lrc)]
+    [(0, 10.0, 'high'), (1, 11.2, 'no_lyric'), (2, 12.4, 'high'), (3, 13.2, 'high'), (4, 14.75, 'high')]
+    """
+    words = [_anchor_word(a) for a in anchors]
+    stream = _lrc_word_times(lrc, last_line_ms=last_line_ms, max_line_ms=max_line_ms)
+    pairs = [i for i, w in enumerate(words) if w]
+    n, m = len(pairs), len(stream)
+    score = lambda a, b: _word_score(  # noqa: E731
+        a, b, min_len=min_word_len, short_weight=short_word_weight
+    )
+    table = [[0.0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        a = words[pairs[i - 1]]
+        row, prev = table[i], table[i - 1]
+        for j in range(1, m + 1):
+            row[j] = max(
+                prev[j], row[j - 1], prev[j - 1] + score(a, stream[j - 1][0])
+            )
+    times: dict[int, float] = {}
+    i, j = n, m
+    while i > 0 and j > 0:
+        gain = score(words[pairs[i - 1]], stream[j - 1][0])
+        if gain and table[i][j] == table[i - 1][j - 1] + gain:
+            times[pairs[i - 1]] = stream[j - 1][1]
+            i, j = i - 1, j - 1
+        elif table[i][j] == table[i - 1][j]:
+            i -= 1
+        else:
+            j -= 1
+    matched = sorted(times)
+    result = []
+    for index, anchor in enumerate(anchors):
+        if index in times:
+            result.append({"index": index, "t_s": round(times[index], 3), "confidence": "high"})
+            continue
+        before = max((k for k in matched if k < index), default=None)
+        after = min((k for k in matched if k > index), default=None)
+        kind = "interpolated" if words[index] else "no_lyric"
+        if before is None or after is None:
+            result.append({"index": index, "t_s": None, "confidence": "unmatched" if words[index] else "no_lyric"})
+            continue
+        share = (index - before) / (after - before)
+        t = times[before] + share * (times[after] - times[before])
+        result.append({"index": index, "t_s": round(t, 3), "confidence": kind})
+    return result
+
+
+def with_anchor_times(
+    song: Song, anchors, lrc_text: str, *, source: str = "lrc", **align_kwargs
+) -> Song:
+    """``song`` with a ``"time"`` annotation per timed anchor (earlier ones replaced).
+
+    ``anchors`` is a list of ``(offset, word)``: the song offset each anchor sits at and
+    the word or syllable under it (``None`` for none). Each annotation is a point at the
+    offset, ``body={"ms", "source", "confidence"}``, like :func:`with_lrc`'s plus the
+    confidence of :func:`align_anchors`; anchors left without a time get none.
+
+    >>> from songleaf.model import Song
+    >>> song = Song("Mary had a little lamb")
+    >>> timed = with_anchor_times(song, [(0, "Mar-"), (12, "lit-")], "[00:10.00]Mary had a little lamb")
+    >>> [(a.start, a.body["ms"], a.body["confidence"]) for a in timed.of_kind("time")]
+    [(0, 10000, 'high'), (12, 11800, 'high')]
+    """
+    anchors = list(anchors)
+    aligned = align_anchors([w for _, w in anchors], parse_lrc(lrc_text), **align_kwargs)
+    times = [
+        Annotation(
+            "time",
+            anchors[r["index"]][0],
+            anchors[r["index"]][0],
+            {"ms": round(r["t_s"] * 1000), "source": source, "confidence": r["confidence"]},
+        )
+        for r in aligned
+        if r["t_s"] is not None
+    ]
+    kept = [a for a in song.annotations if a.kind != "time"]
+    return replace(
+        song, annotations=sorted(kept + times, key=lambda a: (a.start, a.end))
+    )
 
 
 def with_lrc(song: Song, lrc_text: str, *, source: str = "lrc", **align_kwargs) -> Song:
