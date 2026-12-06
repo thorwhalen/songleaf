@@ -9,17 +9,22 @@ songleaf.timing
    .. autosummary::
    
       MEDIA_LINKS
+      DFLT_MIN_WORD_LEN
+      DFLT_PREFIX_WEIGHT
+      DFLT_LAST_LINE_MS
       GetJson
    
    .. rubric:: Functions
 
    .. autosummary::
    
+      align_anchors
       align_lrc
       fetch_lrclib
       media_id
       parse_lrc
       token_f1
+      with_anchor_times
       with_lrc
       with_media
    

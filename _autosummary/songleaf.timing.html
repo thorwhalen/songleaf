@@ -284,6 +284,11 @@ word overlap (token F1, in order, skipping what does not match), and each matche
 line gets a <code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code> annotation: a point at the line’s start,
 <code class="docutils literal notranslate"><span class="pre">body={&quot;ms&quot;:</span> <span class="pre">61230,</span> <span class="pre">&quot;source&quot;:</span> <span class="pre">&quot;lrc&quot;}</span></code>. **Only the times are kept, never the
 LRC’s text**, so a song’s lyrics stay the ones it was imported with.</p></li>
+<li><p><strong>Sparse anchors</strong> (<a class="reference internal" href="#songleaf.timing.align_anchors" title="songleaf.timing.align_anchors"><code class="xref py py-func docutils literal notranslate"><span class="pre">align_anchors()</span></code></a>, <a class="reference internal" href="#songleaf.timing.with_anchor_times" title="songleaf.timing.with_anchor_times"><code class="xref py py-func docutils literal notranslate"><span class="pre">with_anchor_times()</span></code></a>): a chart that
+prints only a word or syllable under each chord cannot be aligned line by line. The
+anchors are aligned to the LRC’s word stream as a whole (a weighted longest common
+subsequence), so one bad spot does not desynchronise the rest; each time carries a
+<code class="docutils literal notranslate"><span class="pre">confidence</span></code>.</p></li>
 </ul>
 <p>The page then follows the recording: the line whose time has come scrolls into
 view.</p>
@@ -302,7 +307,16 @@ view.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.MEDIA_LINKS" title="songleaf.timing.MEDIA_LINKS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MEDIA_LINKS</span></code></a></p></td>
 <td><p>Where each service's id sits in a link to it (a watch, share, embed or track URL).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.GetJson" title="songleaf.timing.GetJson"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GetJson</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.DFLT_MIN_WORD_LEN" title="songleaf.timing.DFLT_MIN_WORD_LEN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_MIN_WORD_LEN</span></code></a></p></td>
+<td><p>words shorter than this match only exactly and count for less.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.DFLT_PREFIX_WEIGHT" title="songleaf.timing.DFLT_PREFIX_WEIGHT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_PREFIX_WEIGHT</span></code></a></p></td>
+<td><p>A prefix match (a syllable of a word, a word inside a longer one) counts for a bit less than an equal word, so exact words win a tie.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.DFLT_LAST_LINE_MS" title="songleaf.timing.DFLT_LAST_LINE_MS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_LAST_LINE_MS</span></code></a></p></td>
+<td><p>How long the last LRC line is taken to last, and the longest a line is stretched over (an instrumental gap after a line must not spread its words across the gap).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.GetJson" title="songleaf.timing.GetJson"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GetJson</span></code></a></p></td>
 <td><p>how <a class="reference internal" href="#songleaf.timing.fetch_lrclib" title="songleaf.timing.fetch_lrclib"><code class="xref py py-func docutils literal notranslate"><span class="pre">fetch_lrclib()</span></code></a> reaches the network (inject it).</p></td>
 </tr>
 </tbody>
@@ -312,20 +326,26 @@ view.</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.align_lrc" title="songleaf.timing.align_lrc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_lrc</span></code></a>(song, lrc, *[, min_f1, lookahead])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.align_anchors" title="songleaf.timing.align_anchors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_anchors</span></code></a>(anchors, lrc, *[, ...])</p></td>
+<td><p>Times for sparse word anchors: <code class="docutils literal notranslate"><span class="pre">[{&quot;index&quot;,</span> <span class="pre">&quot;t_s&quot;,</span> <span class="pre">&quot;confidence&quot;}]</span></code>, one per anchor.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.align_lrc" title="songleaf.timing.align_lrc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">align_lrc</span></code></a>(song, lrc, *[, min_f1, lookahead])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(line</span> <span class="pre">start</span> <span class="pre">offset,</span> <span class="pre">ms)</span></code> pairs: LRC lines matched in order to the song's lines.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.fetch_lrclib" title="songleaf.timing.fetch_lrclib"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fetch_lrclib</span></code></a>(title, artist, *[, duration_s, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.fetch_lrclib" title="songleaf.timing.fetch_lrclib"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fetch_lrclib</span></code></a>(title, artist, *[, duration_s, ...])</p></td>
 <td><p>LRCLIB's synced lyrics (LRC text) for a song, or None.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.media_id" title="songleaf.timing.media_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">media_id</span></code></a>(service, text)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.media_id" title="songleaf.timing.media_id"><code class="xref py py-obj docutils literal notranslate"><span class="pre">media_id</span></code></a>(service, text)</p></td>
 <td><p>The <em>service</em> id in <em>text</em>: an id, or a link to it (watch, share, embed or track URL).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.parse_lrc" title="songleaf.timing.parse_lrc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_lrc</span></code></a>(text)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.parse_lrc" title="songleaf.timing.parse_lrc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_lrc</span></code></a>(text)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(milliseconds,</span> <span class="pre">line</span> <span class="pre">text)</span></code> per timed line of an LRC, sorted by time.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.token_f1" title="songleaf.timing.token_f1"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_f1</span></code></a>(a, b)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.token_f1" title="songleaf.timing.token_f1"><code class="xref py py-obj docutils literal notranslate"><span class="pre">token_f1</span></code></a>(a, b)</p></td>
 <td><p>Word-overlap F1 of two lines (case and punctuation ignored).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.timing.with_anchor_times" title="songleaf.timing.with_anchor_times"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_anchor_times</span></code></a>(song, anchors, lrc_text, *)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">song</span></code> with a <code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code> annotation per timed anchor (earlier ones replaced).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#songleaf.timing.with_lrc" title="songleaf.timing.with_lrc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">with_lrc</span></code></a>(song, lrc_text, *[, source])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">song</span></code> with <code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code> annotations from an LRC (earlier ones replaced).</p></td>
@@ -336,6 +356,31 @@ view.</p>
 </tbody>
 </table>
 </div>
+<dl class="py data">
+<dt class="sig sig-object py" id="songleaf.timing.DFLT_LAST_LINE_MS">
+<span class="sig-prename descclassname"><span class="pre">songleaf.timing.</span></span><span class="sig-name descname"><span class="pre">DFLT_LAST_LINE_MS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3000</span></span><a class="headerlink" href="#songleaf.timing.DFLT_LAST_LINE_MS" title="Link to this definition">¶</a></dt>
+<dd><p>How long the last LRC line is taken to last, and the longest a line is stretched
+over (an instrumental gap after a line must not spread its words across the gap).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="songleaf.timing.DFLT_MIN_WORD_LEN">
+<span class="sig-prename descclassname"><span class="pre">songleaf.timing.</span></span><span class="sig-name descname"><span class="pre">DFLT_MIN_WORD_LEN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#songleaf.timing.DFLT_MIN_WORD_LEN" title="Link to this definition">¶</a></dt>
+<dd><p>words shorter than this match only exactly and count for less.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Anchor alignment</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="songleaf.timing.DFLT_PREFIX_WEIGHT">
+<span class="sig-prename descclassname"><span class="pre">songleaf.timing.</span></span><span class="sig-name descname"><span class="pre">DFLT_PREFIX_WEIGHT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.8</span></span><a class="headerlink" href="#songleaf.timing.DFLT_PREFIX_WEIGHT" title="Link to this definition">¶</a></dt>
+<dd><p>A prefix match (a syllable of a word, a word inside a longer one) counts for a bit
+less than an equal word, so exact words win a tie.</p>
+</dd></dl>
+
 <dl class="py data">
 <dt class="sig sig-object py" id="songleaf.timing.GetJson">
 <span class="sig-prename descclassname"><span class="pre">songleaf.timing.</span></span><span class="sig-name descname"><span class="pre">GetJson</span></span><a class="headerlink" href="#songleaf.timing.GetJson" title="Link to this definition">¶</a></dt>
@@ -352,6 +397,42 @@ view.</p>
 <dt class="sig sig-object py" id="songleaf.timing.MEDIA_LINKS">
 <span class="sig-prename descclassname"><span class="pre">songleaf.timing.</span></span><span class="sig-name descname"><span class="pre">MEDIA_LINKS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/re.html#re.Pattern" title="(in Python v3.15)"><span class="pre">Pattern</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'spotify':</span> <span class="pre">re.compile('(?:/track/|spotify:track:)([A-Za-z0-9]{22})(?![A-Za-z0-9])'),</span> <span class="pre">'youtube':</span> <span class="pre">re.compile('(?:youtu\\.be/|[?&amp;]v=|/embed/|/shorts/|/live/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])')}</span></span><a class="headerlink" href="#songleaf.timing.MEDIA_LINKS" title="Link to this definition">¶</a></dt>
 <dd><p>Where each service’s id sits in a link to it (a watch, share, embed or track URL).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="songleaf.timing.align_anchors">
+<span class="sig-prename descclassname"><span class="pre">songleaf.timing.</span></span><span class="sig-name descname"><span class="pre">align_anchors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">anchors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lrc</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_word_len</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">short_word_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefix_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last_line_ms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3000</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_line_ms</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/timing.html#align_anchors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.timing.align_anchors" title="Link to this definition">¶</a></dt>
+<dd><p>Times for sparse word anchors: <code class="docutils literal notranslate"><span class="pre">[{&quot;index&quot;,</span> <span class="pre">&quot;t_s&quot;,</span> <span class="pre">&quot;confidence&quot;}]</span></code>, one per anchor.</p>
+<p><code class="docutils literal notranslate"><span class="pre">anchors</span></code> is the ordered words or syllables printed under chords (or any other
+annotation), <code class="docutils literal notranslate"><span class="pre">None</span></code> for an anchor over a rest or a held note; <code class="docutils literal notranslate"><span class="pre">lrc</span></code> is
+<a class="reference internal" href="#songleaf.timing.parse_lrc" title="songleaf.timing.parse_lrc"><code class="xref py py-func docutils literal notranslate"><span class="pre">parse_lrc()</span></code></a>’s output. The alignment is global and in order (a weighted longest
+common subsequence of the anchors’ words against the LRC’s word stream), so one bad
+spot, an ad lib missing from the LRC or a section the chart repeats, cannot
+desynchronise what follows. <code class="docutils literal notranslate"><span class="pre">confidence</span></code> says where each time came from:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;high&quot;</span></code>: the anchor matched a word of the LRC;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code>: no match, timed between its matched neighbours;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;no_lyric&quot;</span></code>: the anchor is <code class="docutils literal notranslate"><span class="pre">None</span></code> (or has no letters), timed likewise;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;unmatched&quot;</span></code>: no match and no neighbour on one side; <code class="docutils literal notranslate"><span class="pre">t_s</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>
+(as it is for a <code class="docutils literal notranslate"><span class="pre">&quot;no_lyric&quot;</span></code> anchor before the first match or after the last).</p></li>
+</ul>
+<p>Matching ignores case, accents and apostrophes. When a word repeats in the LRC, an
+anchor takes its earliest occurrence that keeps the order, so a chart that prints
+only the first chorus is not pulled to the last.</p>
+<p>There is no repeat handling: a long run of <code class="docutils literal notranslate"><span class="pre">&quot;interpolated&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;unmatched&quot;</span></code>
+signals that the chart and the recording differ in structure. Memory is
+O(anchors x words), fine for a song.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">lrc</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">10000</span><span class="p">,</span> <span class="s2">"Mary had a little lamb"</span><span class="p">),</span> <span class="p">(</span><span class="mi">14000</span><span class="p">,</span> <span class="s2">"its fleece was white"</span><span class="p">)]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[(</span><span class="n">r</span><span class="p">[</span><span class="s2">"index"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"t_s"</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"confidence"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span>
+<span class="gp">... </span> <span class="n">align_anchors</span><span class="p">([</span><span class="s2">"Mar-"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"lit-"</span><span class="p">,</span> <span class="s2">"lamb"</span><span class="p">,</span> <span class="s2">"fleece"</span><span class="p">],</span> <span class="n">lrc</span><span class="p">)]</span>
+<span class="go">[(0, 10.0, 'high'), (1, 11.2, 'no_lyric'), (2, 12.4, 'high'), (3, 13.2, 'high'), (4, 14.75, 'high')]</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -422,6 +503,29 @@ metadata tags (<code class="docutils literal notranslate"><span class="pre">[ar:
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="songleaf.timing.with_anchor_times">
+<span class="sig-prename descclassname"><span class="pre">songleaf.timing.</span></span><span class="sig-name descname"><span class="pre">with_anchor_times</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">song</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">anchors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lrc_text</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lrc'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">align_kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/timing.html#with_anchor_times"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.timing.with_anchor_times" title="Link to this definition">¶</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">song</span></code> with a <code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code> annotation per timed anchor (earlier ones replaced).</p>
+<p><code class="docutils literal notranslate"><span class="pre">anchors</span></code> is a list of <code class="docutils literal notranslate"><span class="pre">(offset,</span> <span class="pre">word)</span></code>: the song offset each anchor sits at and
+the word or syllable under it (<code class="docutils literal notranslate"><span class="pre">None</span></code> for none). Each annotation is a point at the
+offset, <code class="docutils literal notranslate"><span class="pre">body={&quot;ms&quot;,</span> <span class="pre">&quot;source&quot;,</span> <span class="pre">&quot;confidence&quot;}</span></code>, like <a class="reference internal" href="#songleaf.timing.with_lrc" title="songleaf.timing.with_lrc"><code class="xref py py-func docutils literal notranslate"><span class="pre">with_lrc()</span></code></a>’s plus the
+confidence of <a class="reference internal" href="#songleaf.timing.align_anchors" title="songleaf.timing.align_anchors"><code class="xref py py-func docutils literal notranslate"><span class="pre">align_anchors()</span></code></a>; anchors left without a time get none. Every earlier <code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code> annotation is replaced,
+as <a class="reference internal" href="#songleaf.timing.with_lrc" title="songleaf.timing.with_lrc"><code class="xref py py-func docutils literal notranslate"><span class="pre">with_lrc()</span></code></a> does, so line times and anchor times do not mix.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">songleaf.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Song</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">song</span> <span class="o">=</span> <span class="n">Song</span><span class="p">(</span><span class="s2">"Mary had a little lamb"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">timed</span> <span class="o">=</span> <span class="n">with_anchor_times</span><span class="p">(</span><span class="n">song</span><span class="p">,</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"Mar-"</span><span class="p">),</span> <span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="s2">"lit-"</span><span class="p">)],</span> <span class="s2">"[00:10.00]Mary had a little lamb"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[(</span><span class="n">a</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="s2">"ms"</span><span class="p">],</span> <span class="n">a</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="s2">"confidence"</span><span class="p">])</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">timed</span><span class="o">.</span><span class="n">of_kind</span><span class="p">(</span><span class="s2">"time"</span><span class="p">)]</span>
+<span class="go">[(0, 10000, 'high'), (12, 11800, 'high')]</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="songleaf.model.html#songleaf.model.Song" title="songleaf.model.Song"><code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -508,13 +612,18 @@ metadata tags (<code class="docutils literal notranslate"><span class="pre">[ar:
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">songleaf.timing</a><ul>
+<li><a class="reference internal" href="#songleaf.timing.DFLT_LAST_LINE_MS"><code class="docutils literal notranslate"><span class="pre">DFLT_LAST_LINE_MS</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.timing.DFLT_MIN_WORD_LEN"><code class="docutils literal notranslate"><span class="pre">DFLT_MIN_WORD_LEN</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.timing.DFLT_PREFIX_WEIGHT"><code class="docutils literal notranslate"><span class="pre">DFLT_PREFIX_WEIGHT</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.GetJson"><code class="docutils literal notranslate"><span class="pre">GetJson</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.MEDIA_LINKS"><code class="docutils literal notranslate"><span class="pre">MEDIA_LINKS</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.timing.align_anchors"><code class="docutils literal notranslate"><span class="pre">align_anchors()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.align_lrc"><code class="docutils literal notranslate"><span class="pre">align_lrc()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.fetch_lrclib"><code class="docutils literal notranslate"><span class="pre">fetch_lrclib()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.media_id"><code class="docutils literal notranslate"><span class="pre">media_id()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.parse_lrc"><code class="docutils literal notranslate"><span class="pre">parse_lrc()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.token_f1"><code class="docutils literal notranslate"><span class="pre">token_f1()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.timing.with_anchor_times"><code class="docutils literal notranslate"><span class="pre">with_anchor_times()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.with_lrc"><code class="docutils literal notranslate"><span class="pre">with_lrc()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.timing.with_media"><code class="docutils literal notranslate"><span class="pre">with_media()</span></code></a></li>
 </ul>
@@ -528,7 +637,7 @@ metadata tags (<code class="docutils literal notranslate"><span class="pre">[ar:
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=301b7c57"></script>
+</div><script src="../_static/documentation_options.js?v=926c8d10"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -275,6 +275,12 @@
 <span class="sd">  ``body={"ms": 61230, "source": "lrc"}``. **Only the times are kept, never the</span>
 <span class="sd">  LRC's text**, so a song's lyrics stay the ones it was imported with.</span>
 
+<span class="sd">- **Sparse anchors** (:func:`align_anchors`, :func:`with_anchor_times`): a chart that</span>
+<span class="sd">  prints only a word or syllable under each chord cannot be aligned line by line. The</span>
+<span class="sd">  anchors are aligned to the LRC's word stream as a whole (a weighted longest common</span>
+<span class="sd">  subsequence), so one bad spot does not desynchronise the rest; each time carries a</span>
+<span class="sd">  ``confidence``.</span>
+
 <span class="sd">The page then follows the recording: the line whose time has come scrolls into</span>
 <span class="sd">view.</span>
 
@@ -289,9 +295,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">unicodedata</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">songleaf.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotation</span><span class="p">,</span> <span class="n">Song</span>
 
@@ -313,6 +321,16 @@
     <span class="p">),</span>
 <span class="p">}</span>
 <span class="n">DFLT_MIN_F1</span> <span class="o">=</span> <span class="mf">0.5</span>
+<span class="c1">#: Anchor alignment: words shorter than this match only exactly and count for less.</span>
+<span class="n">DFLT_MIN_WORD_LEN</span> <span class="o">=</span> <span class="mi">3</span>
+<span class="n">DFLT_SHORT_WORD_WEIGHT</span> <span class="o">=</span> <span class="mf">0.3</span>
+<span class="c1">#: A prefix match (a syllable of a word, a word inside a longer one) counts for a bit</span>
+<span class="c1">#: less than an equal word, so exact words win a tie.</span>
+<span class="n">DFLT_PREFIX_WEIGHT</span> <span class="o">=</span> <span class="mf">0.8</span>
+<span class="c1">#: How long the last LRC line is taken to last, and the longest a line is stretched</span>
+<span class="c1">#: over (an instrumental gap after a line must not spread its words across the gap).</span>
+<span class="n">DFLT_LAST_LINE_MS</span> <span class="o">=</span> <span class="mi">3000</span>
+<span class="n">DFLT_MAX_LINE_MS</span> <span class="o">=</span> <span class="mi">8000</span>
 
 
 <div class="viewcode-block" id="media_id">
@@ -415,6 +433,194 @@
             <span class="n">pairs</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">window</span><span class="p">[</span><span class="n">best</span><span class="p">[</span><span class="mi">1</span><span class="p">]]</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">ms</span><span class="p">))</span>
             <span class="n">cursor</span> <span class="o">+=</span> <span class="n">best</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
     <span class="k">return</span> <span class="n">pairs</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_norm_words</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The words of a text for matching: accents, case and apostrophes removed.</span>
+
+<span class="sd">    &gt;&gt;&gt; _norm_words("It's the café, I'm told")</span>
+<span class="sd">    ['its', 'the', 'cafe', 'im', 'told']</span>
+<span class="sd">    """</span>
+    <span class="n">folded</span> <span class="o">=</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="s2">"NFKD"</span><span class="p">,</span> <span class="n">text</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="n">folded</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">folded</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">unicodedata</span><span class="o">.</span><span class="n">combining</span><span class="p">(</span><span class="n">c</span><span class="p">))</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">_WORD</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=\w)['\u2019\u02bc](?=\w)"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">folded</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_anchor_word</span><span class="p">(</span><span class="n">word</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The comparable form of an anchor: its normalised words joined, ``""`` for none."""</span>
+    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">_norm_words</span><span class="p">(</span><span class="n">word</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_word_score</span><span class="p">(</span>
+    <span class="n">a</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">min_len</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">short_weight</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">prefix_weight</span><span class="p">:</span> <span class="nb">float</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""How well two normalised words match: 0, ``short_weight``, ``prefix_weight`` or 1.</span>
+
+<span class="sd">    Words of ``min_len`` letters or more match when one is a prefix of the other (an</span>
+<span class="sd">    equal word scores 1, a prefix ``prefix_weight``), so a syllable (``mar-``) matches</span>
+<span class="sd">    its word (``mary``); shorter ones must be equal and score ``short_weight``.</span>
+
+<span class="sd">    &gt;&gt;&gt; _word_score("mary", "mary", min_len=3, short_weight=0.3, prefix_weight=0.8)</span>
+<span class="sd">    1.0</span>
+<span class="sd">    &gt;&gt;&gt; _word_score("mar", "mary", min_len=3, short_weight=0.3, prefix_weight=0.8)</span>
+<span class="sd">    0.8</span>
+<span class="sd">    &gt;&gt;&gt; _word_score("a", "a", min_len=3, short_weight=0.3, prefix_weight=0.8)</span>
+<span class="sd">    0.3</span>
+<span class="sd">    &gt;&gt;&gt; _word_score("mar", "stream", min_len=3, short_weight=0.3, prefix_weight=0.8)</span>
+<span class="sd">    0.0</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">a</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">b</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mf">0.0</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">min_len</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">min_len</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">a</span> <span class="o">==</span> <span class="n">b</span><span class="p">:</span>
+            <span class="k">return</span> <span class="mf">1.0</span>
+        <span class="k">return</span> <span class="n">prefix_weight</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="ow">or</span> <span class="n">b</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span>
+    <span class="k">return</span> <span class="n">short_weight</span> <span class="k">if</span> <span class="n">a</span> <span class="o">==</span> <span class="n">b</span> <span class="k">else</span> <span class="mf">0.0</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_lrc_word_times</span><span class="p">(</span><span class="n">lrc</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">last_line_ms</span><span class="p">,</span> <span class="n">max_line_ms</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""``(word, seconds)`` for every word of the LRC, in order.</span>
+
+<span class="sd">    A word's time is its line's start, moved on by the word's share of the line. A line</span>
+<span class="sd">    lasts until the next line starts (an empty line, which marks where the singing stops,</span>
+<span class="sd">    counts), but at most ``max_line_ms``.</span>
+<span class="sd">    """</span>
+    <span class="n">lines</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(((</span><span class="n">ms</span><span class="p">,</span> <span class="n">_norm_words</span><span class="p">(</span><span class="n">text</span><span class="p">))</span> <span class="k">for</span> <span class="n">ms</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">lrc</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">ln</span><span class="p">:</span> <span class="n">ln</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">stream</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">ms</span><span class="p">,</span> <span class="n">words</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+        <span class="n">nxt</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="k">else</span> <span class="n">ms</span> <span class="o">+</span> <span class="n">last_line_ms</span>
+        <span class="n">span</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">nxt</span> <span class="o">-</span> <span class="n">ms</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">max_line_ms</span><span class="p">)</span>
+        <span class="n">stream</span> <span class="o">+=</span> <span class="p">[(</span><span class="n">w</span><span class="p">,</span> <span class="p">(</span><span class="n">ms</span> <span class="o">+</span> <span class="n">span</span> <span class="o">*</span> <span class="n">i</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">))</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">words</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">stream</span>
+
+
+<div class="viewcode-block" id="align_anchors">
+<a class="viewcode-back" href="../../_autosummary/songleaf.timing.html#songleaf.timing.align_anchors">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">align_anchors</span><span class="p">(</span>
+    <span class="n">anchors</span><span class="p">,</span>
+    <span class="n">lrc</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">min_word_len</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MIN_WORD_LEN</span><span class="p">,</span>
+    <span class="n">short_word_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_SHORT_WORD_WEIGHT</span><span class="p">,</span>
+    <span class="n">prefix_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_PREFIX_WEIGHT</span><span class="p">,</span>
+    <span class="n">last_line_ms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_LAST_LINE_MS</span><span class="p">,</span>
+    <span class="n">max_line_ms</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MAX_LINE_MS</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Times for sparse word anchors: ``[{"index", "t_s", "confidence"}]``, one per anchor.</span>
+
+<span class="sd">    ``anchors`` is the ordered words or syllables printed under chords (or any other</span>
+<span class="sd">    annotation), ``None`` for an anchor over a rest or a held note; ``lrc`` is</span>
+<span class="sd">    :func:`parse_lrc`'s output. The alignment is global and in order (a weighted longest</span>
+<span class="sd">    common subsequence of the anchors' words against the LRC's word stream), so one bad</span>
+<span class="sd">    spot, an ad lib missing from the LRC or a section the chart repeats, cannot</span>
+<span class="sd">    desynchronise what follows. ``confidence`` says where each time came from:</span>
+
+<span class="sd">    - ``"high"``: the anchor matched a word of the LRC;</span>
+<span class="sd">    - ``"interpolated"``: no match, timed between its matched neighbours;</span>
+<span class="sd">    - ``"no_lyric"``: the anchor is ``None`` (or has no letters), timed likewise;</span>
+<span class="sd">    - ``"unmatched"``: no match and no neighbour on one side; ``t_s`` is ``None``</span>
+<span class="sd">      (as it is for a ``"no_lyric"`` anchor before the first match or after the last).</span>
+
+<span class="sd">    Matching ignores case, accents and apostrophes. When a word repeats in the LRC, an</span>
+<span class="sd">    anchor takes its earliest occurrence that keeps the order, so a chart that prints</span>
+<span class="sd">    only the first chorus is not pulled to the last.</span>
+
+<span class="sd">    There is no repeat handling: a long run of ``"interpolated"`` or ``"unmatched"``</span>
+<span class="sd">    signals that the chart and the recording differ in structure. Memory is</span>
+<span class="sd">    O(anchors x words), fine for a song.</span>
+
+<span class="sd">    &gt;&gt;&gt; lrc = [(10000, "Mary had a little lamb"), (14000, "its fleece was white")]</span>
+<span class="sd">    &gt;&gt;&gt; [(r["index"], r["t_s"], r["confidence"]) for r in</span>
+<span class="sd">    ...  align_anchors(["Mar-", None, "lit-", "lamb", "fleece"], lrc)]</span>
+<span class="sd">    [(0, 10.0, 'high'), (1, 11.2, 'no_lyric'), (2, 12.4, 'high'), (3, 13.2, 'high'), (4, 14.75, 'high')]</span>
+<span class="sd">    """</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="p">[</span><span class="n">_anchor_word</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">anchors</span><span class="p">]</span>
+    <span class="n">stream</span> <span class="o">=</span> <span class="n">_lrc_word_times</span><span class="p">(</span><span class="n">lrc</span><span class="p">,</span> <span class="n">last_line_ms</span><span class="o">=</span><span class="n">last_line_ms</span><span class="p">,</span> <span class="n">max_line_ms</span><span class="o">=</span><span class="n">max_line_ms</span><span class="p">)</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="k">if</span> <span class="n">w</span><span class="p">]</span>
+    <span class="n">n</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">pairs</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">stream</span><span class="p">)</span>
+    <span class="n">score</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span>
+        <span class="n">_word_score</span><span class="p">,</span>
+        <span class="n">min_len</span><span class="o">=</span><span class="n">min_word_len</span><span class="p">,</span>
+        <span class="n">short_weight</span><span class="o">=</span><span class="n">short_word_weight</span><span class="p">,</span>
+        <span class="n">prefix_weight</span><span class="o">=</span><span class="n">prefix_weight</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">m</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">a</span> <span class="o">=</span> <span class="n">words</span><span class="p">[</span><span class="n">pairs</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]]</span>
+        <span class="n">row</span><span class="p">,</span> <span class="n">prev</span> <span class="o">=</span> <span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">table</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">m</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">row</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+                <span class="n">prev</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">prev</span><span class="p">[</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">score</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">stream</span><span class="p">[</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+            <span class="p">)</span>
+    <span class="n">times</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="n">n</span><span class="p">,</span> <span class="n">m</span>
+    <span class="k">while</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">j</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">gain</span> <span class="o">=</span> <span class="n">score</span><span class="p">(</span><span class="n">words</span><span class="p">[</span><span class="n">pairs</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]],</span> <span class="n">stream</span><span class="p">[</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]</span> <span class="o">==</span> <span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]:</span>  <span class="c1"># skip the LRC word: the earliest match wins</span>
+            <span class="n">j</span> <span class="o">-=</span> <span class="mi">1</span>
+        <span class="k">elif</span> <span class="n">gain</span> <span class="ow">and</span> <span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]</span> <span class="o">==</span> <span class="n">table</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">gain</span><span class="p">:</span>
+            <span class="n">times</span><span class="p">[</span><span class="n">pairs</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]]</span> <span class="o">=</span> <span class="n">stream</span><span class="p">[</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">j</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">i</span> <span class="o">-=</span> <span class="mi">1</span>
+    <span class="n">matched</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">anchor</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">anchors</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">times</span><span class="p">:</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"index"</span><span class="p">:</span> <span class="n">index</span><span class="p">,</span> <span class="s2">"t_s"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">index</span><span class="p">],</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"confidence"</span><span class="p">:</span> <span class="s2">"high"</span><span class="p">})</span>
+            <span class="k">continue</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">matched</span> <span class="k">if</span> <span class="n">k</span> <span class="o">&lt;</span> <span class="n">index</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+        <span class="n">after</span> <span class="o">=</span> <span class="nb">min</span><span class="p">((</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">matched</span> <span class="k">if</span> <span class="n">k</span> <span class="o">&gt;</span> <span class="n">index</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="s2">"interpolated"</span> <span class="k">if</span> <span class="n">words</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="k">else</span> <span class="s2">"no_lyric"</span>
+        <span class="k">if</span> <span class="n">before</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">after</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"index"</span><span class="p">:</span> <span class="n">index</span><span class="p">,</span> <span class="s2">"t_s"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"confidence"</span><span class="p">:</span> <span class="s2">"unmatched"</span> <span class="k">if</span> <span class="n">words</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="k">else</span> <span class="s2">"no_lyric"</span><span class="p">})</span>
+            <span class="k">continue</span>
+        <span class="n">share</span> <span class="o">=</span> <span class="p">(</span><span class="n">index</span> <span class="o">-</span> <span class="n">before</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">after</span> <span class="o">-</span> <span class="n">before</span><span class="p">)</span>
+        <span class="n">t</span> <span class="o">=</span> <span class="n">times</span><span class="p">[</span><span class="n">before</span><span class="p">]</span> <span class="o">+</span> <span class="n">share</span> <span class="o">*</span> <span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">after</span><span class="p">]</span> <span class="o">-</span> <span class="n">times</span><span class="p">[</span><span class="n">before</span><span class="p">])</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"index"</span><span class="p">:</span> <span class="n">index</span><span class="p">,</span> <span class="s2">"t_s"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"confidence"</span><span class="p">:</span> <span class="n">kind</span><span class="p">})</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<div class="viewcode-block" id="with_anchor_times">
+<a class="viewcode-back" href="../../_autosummary/songleaf.timing.html#songleaf.timing.with_anchor_times">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">with_anchor_times</span><span class="p">(</span>
+    <span class="n">song</span><span class="p">:</span> <span class="n">Song</span><span class="p">,</span> <span class="n">anchors</span><span class="p">,</span> <span class="n">lrc_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"lrc"</span><span class="p">,</span> <span class="o">**</span><span class="n">align_kwargs</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Song</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``song`` with a ``"time"`` annotation per timed anchor (earlier ones replaced).</span>
+
+<span class="sd">    ``anchors`` is a list of ``(offset, word)``: the song offset each anchor sits at and</span>
+<span class="sd">    the word or syllable under it (``None`` for none). Each annotation is a point at the</span>
+<span class="sd">    offset, ``body={"ms", "source", "confidence"}``, like :func:`with_lrc`'s plus the</span>
+<span class="sd">    confidence of :func:`align_anchors`; anchors left without a time get none. Every earlier ``"time"`` annotation is replaced,</span>
+<span class="sd">    as :func:`with_lrc` does, so line times and anchor times do not mix.</span>
+
+<span class="sd">    &gt;&gt;&gt; from songleaf.model import Song</span>
+<span class="sd">    &gt;&gt;&gt; song = Song("Mary had a little lamb")</span>
+<span class="sd">    &gt;&gt;&gt; timed = with_anchor_times(song, [(0, "Mar-"), (12, "lit-")], "[00:10.00]Mary had a little lamb")</span>
+<span class="sd">    &gt;&gt;&gt; [(a.start, a.body["ms"], a.body["confidence"]) for a in timed.of_kind("time")]</span>
+<span class="sd">    [(0, 10000, 'high'), (12, 11800, 'high')]</span>
+<span class="sd">    """</span>
+    <span class="n">anchors</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">anchors</span><span class="p">)</span>
+    <span class="n">offsets</span> <span class="o">=</span> <span class="p">[</span><span class="n">at</span> <span class="k">for</span> <span class="n">at</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">anchors</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">offsets</span> <span class="o">!=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">offsets</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"anchors must be in song order: their offsets are not increasing"</span><span class="p">)</span>
+    <span class="n">aligned</span> <span class="o">=</span> <span class="n">align_anchors</span><span class="p">([</span><span class="n">w</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">anchors</span><span class="p">],</span> <span class="n">parse_lrc</span><span class="p">(</span><span class="n">lrc_text</span><span class="p">),</span> <span class="o">**</span><span class="n">align_kwargs</span><span class="p">)</span>
+    <span class="n">times</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">Annotation</span><span class="p">(</span>
+            <span class="s2">"time"</span><span class="p">,</span>
+            <span class="n">anchors</span><span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]][</span><span class="mi">0</span><span class="p">],</span>
+            <span class="n">anchors</span><span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]][</span><span class="mi">0</span><span class="p">],</span>
+            <span class="p">{</span><span class="s2">"ms"</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"t_s"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">),</span> <span class="s2">"source"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span> <span class="s2">"confidence"</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"confidence"</span><span class="p">]},</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">aligned</span>
+        <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"t_s"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="p">]</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">song</span><span class="o">.</span><span class="n">annotations</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">kind</span> <span class="o">!=</span> <span class="s2">"time"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
+        <span class="n">song</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="nb">sorted</span><span class="p">(</span><span class="n">kept</span> <span class="o">+</span> <span class="n">times</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">end</span><span class="p">))</span>
+    <span class="p">)</span></div>
 
 
 
@@ -529,7 +735,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=301b7c57"></script>
+</div><script src="../../_static/documentation_options.js?v=926c8d10"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
