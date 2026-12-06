@@ -214,7 +214,9 @@ def _lrc_word_times(lrc, *, last_line_ms, max_line_ms) -> list[tuple[str, float]
     for k, (ms, words) in enumerate(lines):
         nxt = lines[k + 1][0] if k + 1 < len(lines) else ms + last_line_ms
         span = min(max(nxt - ms, 0), max_line_ms)
-        stream += [(w, (ms + span * i / len(words)) / 1000) for i, w in enumerate(words)]
+        stream += [
+            (w, (ms + span * i / len(words)) / 1000) for i, w in enumerate(words)
+        ]
     return stream
 
 
@@ -271,9 +273,7 @@ def align_anchors(
         a = words[pairs[i - 1]]
         row, prev = table[i], table[i - 1]
         for j in range(1, m + 1):
-            row[j] = max(
-                prev[j], row[j - 1], prev[j - 1] + score(a, stream[j - 1][0])
-            )
+            row[j] = max(prev[j], row[j - 1], prev[j - 1] + score(a, stream[j - 1][0]))
     times: dict[int, float] = {}
     i, j = n, m
     while i > 0 and j > 0:
@@ -289,13 +289,21 @@ def align_anchors(
     result = []
     for index, anchor in enumerate(anchors):
         if index in times:
-            result.append({"index": index, "t_s": round(times[index], 3), "confidence": "high"})
+            result.append(
+                {"index": index, "t_s": round(times[index], 3), "confidence": "high"}
+            )
             continue
         before = max((k for k in matched if k < index), default=None)
         after = min((k for k in matched if k > index), default=None)
         kind = "interpolated" if words[index] else "no_lyric"
         if before is None or after is None:
-            result.append({"index": index, "t_s": None, "confidence": "unmatched" if words[index] else "no_lyric"})
+            result.append(
+                {
+                    "index": index,
+                    "t_s": None,
+                    "confidence": "unmatched" if words[index] else "no_lyric",
+                }
+            )
             continue
         share = (index - before) / (after - before)
         t = times[before] + share * (times[after] - times[before])
@@ -323,14 +331,22 @@ def with_anchor_times(
     anchors = list(anchors)
     offsets = [at for at, _ in anchors]
     if offsets != sorted(offsets):
-        raise ValueError("anchors must be in song order: their offsets are not increasing")
-    aligned = align_anchors([w for _, w in anchors], parse_lrc(lrc_text), **align_kwargs)
+        raise ValueError(
+            "anchors must be in song order: their offsets are not increasing"
+        )
+    aligned = align_anchors(
+        [w for _, w in anchors], parse_lrc(lrc_text), **align_kwargs
+    )
     times = [
         Annotation(
             "time",
             anchors[r["index"]][0],
             anchors[r["index"]][0],
-            {"ms": round(r["t_s"] * 1000), "source": source, "confidence": r["confidence"]},
+            {
+                "ms": round(r["t_s"] * 1000),
+                "source": source,
+                "confidence": r["confidence"],
+            },
         )
         for r in aligned
         if r["t_s"] is not None
