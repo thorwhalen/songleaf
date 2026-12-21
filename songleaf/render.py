@@ -32,6 +32,9 @@ one page (:func:`fit_font_size`), then draws it:
   dark grey, and chords are coloured by their function in the key estimated
   from the chords (:mod:`songleaf.harmony`): the tonic darker, the key's other
   chords in the usual blue, chords outside the key in a warm accent;
+- ``keep_stanzas`` and ``balance``: a stanza moves whole to the next column, and the columns
+  of a one-page sheet end at about the same height; with ``packing="lines"`` (a line to a
+  row) and ``shading`` they are the ``handout`` preset, a lyrics-only sheet (songleaf#76);
 - section labels are small grey prefixes (``V1``, ``Ch``) on a section's first row;
 - only a song that cannot fit at ``min_font_size`` spills onto more pages.
 
@@ -67,11 +70,17 @@ from typing import Protocol
 
 from songleaf.harmony import chord_function, estimate_key
 from songleaf.model import Annotation, Song
-from songleaf.packing import line_break_costs, pack_greedy, pack_structured
+from songleaf.packing import (
+    line_break_costs,
+    pack_greedy,
+    pack_lines,
+    pack_structured,
+)
 
 #: Page margin in points (5 mm), about the least a printer leaves blank anyway.
 DFLT_MARGIN = 14.0
 _EPSILON = 1e-6
+_BALANCE_PRECISION = 0.05  # how closely columns are balanced, in lyric sizes
 _MAX_LABEL_CHARS = 16
 #: After the bisection, sizes up to this many points larger are tried as well,
 #: since packing lines into rows makes "fits" not quite monotonic in the size.
@@ -686,6 +695,7 @@ CHORD_PLACEMENTS: dict[str, ChordPlacement] = {
 PACKERS: dict[str, Callable] = {
     "greedy": pack_greedy,
     "structured": pack_structured,
+    "lines": pack_lines,
 }
 _OVER = CHORD_PLACEMENTS["over"]
 
@@ -966,6 +976,10 @@ class SheetLayout:
         packing: Which lines share a row: ``"greedy"`` or ``"structured"``, or
             any packer with the signature of :func:`songleaf.packing.pack_greedy`.
         columns: Columns per page.
+        keep_stanzas: A stanza moves whole to the next column rather than split between
+            two (unless it is longer than a column).
+        balance: The columns of a one-page sheet are as short as they can be, so
+            they end at about the same height instead of the first one filling up.
         shading: Shade sections, repeated lines and chord functions.
         diagrams: ``"piano"`` or ``"guitar"`` draws the song's chords as a strip
             of diagrams at the foot of the first page (:mod:`songleaf.diagrams`);
@@ -981,6 +995,8 @@ class SheetLayout:
     chords: str | ChordPlacement = "over"
     packing: str | Callable = "greedy"
     columns: int = 1
+    keep_stanzas: bool = False
+    balance: bool = False
     shading: bool = False
     diagrams: str | None = None
     style: DenseStyle = field(default_factory=DenseStyle)
@@ -1051,7 +1067,11 @@ LAYOUT_OPTIONS: dict[str, dict] = {
     "guitar": {"diagrams": "guitar"},
     "score": {"score": True},
     "chords-only": {"lyrics": False},
+    "lines": {"packing": "lines"},  # a line to a row
+    "stanzas": {"keep_stanzas": True, "balance": True},  # stanzas whole, columns balanced
 }
+#: Named bundles of options: ``"handout"`` is a lyrics-only sheet (songleaf#76).
+LAYOUT_PRESETS: dict[str, str] = {"handout": "lines+two-column+stanzas+shaded"}
 _OPTION_ALIASES = {
     "chords_only": "chords-only",
     "nolyrics": "chords-only",
@@ -1064,7 +1084,10 @@ _OPTION_ALIASES = {
 def _spec_options(spec: str) -> list[str]:
     """The options of a spec, in order: aliases resolved, ``dense`` and earlier repeats dropped."""
     options = []
-    for token in filter(None, re.split(r"[+,\s]+", spec.strip().lower())):
+    tokens = filter(None, re.split(r"[+,\s]+", spec.strip().lower()))
+    for token in itertools.chain.from_iterable(
+        re.split(r"[+]", LAYOUT_PRESETS.get(token, token)) for token in tokens
+    ):
         name = _OPTION_ALIASES.get(token, token)
         if name not in LAYOUT_OPTIONS:
             raise ValueError(
@@ -1125,7 +1148,24 @@ class _Flow:
     )
 
 
-def _flow_rows(rows, size: float, style: DenseStyle, capacities) -> tuple[list, bool]:
+def _stanza_tail(current: list) -> int:
+    """Where the last stanza of a frame's rows starts, or 0 when it is the whole frame."""
+    return next((i for i in range(len(current) - 1, 0, -1) if current[i].gap_before), 0)
+
+
+def _rows_height(rows: list, size: float, style: DenseStyle) -> float:
+    """The height a frame needs for ``rows`` (the first row's gap is not drawn)."""
+    return sum(
+        row.top + row.bottom + (row.gap_before + style.row_gap * size if k else 0.0)
+        for k, row in enumerate(rows)
+    )
+
+
+def _flow_rows(
+    rows, size: float, style: DenseStyle, capacities, *, keep_stanzas: bool = False
+) -> tuple[list, bool]:
+    """Rows into frames. ``keep_stanzas``: a stanza moves whole to the next frame rather than
+    split between two, unless it is longer than a frame."""
     frames, current, used, overflow = [], [], 0.0, False
     capacities = iter(capacities)
     capacity = next(capacities)
@@ -1146,9 +1186,20 @@ def _flow_rows(rows, size: float, style: DenseStyle, capacities) -> tuple[list, 
         else:
             keep = need
         if current and used + keep > capacity + _EPSILON:
+            capacity_after = next(capacities)
+            carry = []
+            if keep_stanzas and not row.gap_before:  # the break would split a stanza
+                tail = _stanza_tail(current)
+                rest = itertools.takewhile(lambda r: not r.gap_before, rows[k + 1 :])
+                whole = current[tail:] + [row, *rest]  # the stanza, to its end
+                if tail and _rows_height(whole, size, style) <= capacity_after + _EPSILON:
+                    carry, current = current[tail:], current[:tail]
             frames.append(current)
-            current, used, capacity = [], 0.0, next(capacities)
+            current, capacity = carry, capacity_after
+            used = _rows_height(carry, size, style)
             need = row.top + row.bottom
+            if carry:
+                need += row.gap_before + style.row_gap * size
         if not current and need > capacity + _EPSILON:
             overflow = True
         current.append(row)
@@ -1184,7 +1235,9 @@ def _flow(
     if columns == 1:  # the heading is the first row of the only column
         rows = _layout(pieces, size, width, style, heading, **options)
         capacities = itertools.chain([height - strip], itertools.repeat(height))
-        frames, overflow = _flow_rows(rows, size, style, capacities)
+        frames, overflow = _flow_rows(
+            rows, size, style, capacities, keep_stanzas=layout.keep_stanzas
+        )
         return _Flow(None, frames, overflow or strip > height, width, 0.0, strip)
     column_width = (width - style.column_gap * size * (columns - 1)) / columns
     head = _heading_row(heading, size, width, style) if heading else None
@@ -1194,10 +1247,26 @@ def _flow(
             head, [[]] * (columns + 1), True, max(column_width, 0.0), block, strip
         )
     rows = _layout(pieces, size, column_width, style, **options)
-    capacities = itertools.chain(
-        itertools.repeat(height - block - strip, columns), itertools.repeat(height)
-    )
-    frames, overflow = _flow_rows(rows, size, style, capacities)
+    first = height - block - strip
+
+    def flowed(first_capacity):
+        capacities = itertools.chain(
+            itertools.repeat(first_capacity, columns), itertools.repeat(height)
+        )
+        return _flow_rows(
+            rows, size, style, capacities, keep_stanzas=layout.keep_stanzas
+        )
+
+    frames, overflow = flowed(first)
+    if layout.balance and not overflow and len(frames) <= columns:
+        low, high = _rows_height(rows, size, style) / columns, first
+        while high - low > _BALANCE_PRECISION * size:  # the shortest columns that still fit
+            middle = (low + high) / 2
+            tried, over = flowed(middle)
+            if len(tried) <= columns and not over:
+                frames, high = tried, middle
+            else:
+                low = middle
     return _Flow(head, frames, overflow, column_width, block, strip)
 
 
