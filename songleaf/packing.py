@@ -6,6 +6,7 @@ rows as ``(start, stop)`` index ranges, in order. It never reorders units, and a
 unit wider than the row gets a row of its own.
 
 - :func:`pack_greedy` puts as many units on each row as fit (the v1 packing).
+- :func:`pack_lines` gives every unit a row of its own.
 - :func:`pack_structured` finds the packing of least total cost: every row costs
   ``row_cost``, and every break between rows costs what breaking the lyric there
   costs (``break_costs``, usually from :func:`line_break_costs`): nothing
@@ -55,6 +56,17 @@ def pack_greedy(
     if widths:
         rows.append((start, len(widths)))
     return rows
+
+
+def pack_lines(
+    widths: Sequence[float],
+    *,
+    width: float,
+    separator: float,
+    break_costs: Sequence[float] = (),
+) -> list[tuple[int, int]]:
+    """One unit to a row: a lyrics handout, where a line is never run on into the next."""
+    return [(index, index + 1) for index in range(len(widths))]
 
 
 def pack_structured(

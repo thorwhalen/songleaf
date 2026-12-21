@@ -433,3 +433,90 @@ def test_the_cli_takes_a_layout(memory_source, monkeypatch, tmp_path, capsys):
         main(["sheet", "paper boats", "--layout", "sideways"])
     _, err = capsys.readouterr()
     assert exit_info.value.code == 1 and "Unknown layout option" in err
+
+
+# --- the lyrics handout (songleaf#76) -------------------------------------------
+
+
+def _handout_song() -> Song:
+    """Invented words, no chords: seven verses of five lines around a chorus, and a coda."""
+    blocks = []
+    for v in range(7):
+        blocks.append(
+            f"Verse {v + 1}:\n"
+            + "\n".join(f"verse {v} line {i} wanders down the lane" for i in range(5))
+        )
+        if v % 2 == 0:
+            blocks.append(
+                "Chorus\n" + "\n".join(f"chorus line {i} hums" for i in range(4))
+            )
+    blocks.append("Outro\nfade away\nfade away")
+    return parse_chords_over_lyrics(
+        "\n\n".join(blocks), meta={"title": "Quiet Lane", "artist": "The Invented Band"}
+    )
+
+
+def _stanzas(frame):
+    stanzas = []
+    for row in frame:
+        if row.gap_before or not stanzas:
+            stanzas.append([])
+        stanzas[-1].append(row)
+    return stanzas
+
+
+def test_a_handout_shrinks_a_song_that_overflows_to_one_balanced_page(page_count):
+    song = _handout_song()
+    assert not song.of_kind("chord")
+    reference = 22  # a size a reader would choose: the song does not fit on a page at it
+    assert len(flow_at(song, reference, "handout").frames) > 2
+    size = fit_font_size(song, layout="handout")
+    assert size < reference
+    flow = flow_at(song, size, "handout")
+    assert len(flow.frames) == 2 and all(flow.frames) and not flow.overflow
+    assert len(flow_at(song, size + 0.5, "handout").frames) > 2  # the page is full
+    lines = [line for line in song.lines() if line.text.strip()]
+    assert sum(map(len, flow.frames)) >= len(lines)  # a line to a row, and wrapped ones more
+    stanzas = [s for frame in flow.frames for s in _stanzas(frame)]
+    # a stanza is never cut by the column break: each one's rows are in one frame
+    assert sum(len(_stanzas(frame)) for frame in flow.frames) == len(stanzas)
+    assert any(len(s) == 4 for s in stanzas)  # the choruses
+    assert all(bool(s[0].shade) == (len(s) == 4) for s in stanzas)
+    assert len(stanzas[-1]) == 2  # the coda stays one block
+    buffer = io.BytesIO()
+    assert render_sheet(song, buffer, layout="handout")["pages"] == 1
+    assert page_count(buffer.getvalue()) == 1
+
+
+def test_a_stanza_longer_than_a_column_is_not_carried_over_for_nothing():
+    short = "\n".join(f"short line {i}" for i in range(10))
+    long = "\n".join(f"long line {i}" for i in range(70))
+    song = Song(f"{short}\n\n{long}", meta={"title": "Long"})
+    kept, plain = (
+        fit_font_size(song, layout=spec) for spec in ("two-column+stanzas", "two-column")
+    )
+    assert kept == pytest.approx(plain, rel=0.05)
+
+
+def test_keeping_stanzas_whole_works_in_one_column_too():
+    song = Song(
+        "\n\n".join("\n".join(f"line {v} {i}" for i in range(6)) for v in range(9)),
+        meta={"title": "Pages"},
+    )
+    flow = flow_at(song, 30, SheetLayout(keep_stanzas=True, packing="lines"))
+    assert len(flow.frames) > 1
+    assert sum(len(_stanzas(frame)) for frame in flow.frames) == 10  # the heading and 9 stanzas: none split
+    split = flow_at(song, 30, SheetLayout(packing="lines"))
+    assert sum(len(_stanzas(frame)) for frame in split.frames) > 10
+
+
+def test_a_short_handout_is_balanced_not_piled_into_the_first_column():
+    song = Song(
+        "\n\n".join("\n".join(f"short {v} line {i}" for i in range(4)) for v in range(4)),
+        meta={"title": "Short"},
+    )
+    flow = flow_at(song, 14, "handout")
+    assert len(flow.frames) == 2 and all(flow.frames)
+    assert [len(f) for f in flow.frames] == [8, 8]
+    unbalanced = flow_at(song, 14, SheetLayout(packing="lines", columns=2))
+    assert len(unbalanced.frames[0]) > len(flow.frames[0])
