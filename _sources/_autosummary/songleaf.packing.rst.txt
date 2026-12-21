@@ -10,6 +10,7 @@ songleaf.packing
    
       line_break_costs
       pack_greedy
+      pack_lines
       pack_structured
       rhyme_key
    

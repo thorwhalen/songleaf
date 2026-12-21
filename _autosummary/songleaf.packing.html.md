@@ -8,6 +8,7 @@ rows as `(start, stop)` index ranges, in order. It never reorders units, and a
 unit wider than the row gets a row of its own.
 
 - [`pack_greedy()`](#songleaf.packing.pack_greedy) puts as many units on each row as fit (the v1 packing).
+- [`pack_lines()`](#songleaf.packing.pack_lines) gives every unit a row of its own.
 - [`pack_structured()`](#songleaf.packing.pack_structured) finds the packing of least total cost: every row costs
   `row_cost`, and every break between rows costs what breaking the lyric there
   costs (`break_costs`, usually from [`line_break_costs()`](#songleaf.packing.line_break_costs)): nothing
@@ -32,10 +33,11 @@ couplet split across rows, structured packing does not, on as many rows.
 | [`line_break_costs`](#songleaf.packing.line_break_costs)(lines, \*[, ...])               | The cost of a row break after each line of a paragraph but the last.                          |
 |---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
 | [`pack_greedy`](#songleaf.packing.pack_greedy)(widths, \*, width, separator[, ...]) | As many units on each row as fit.                                                             |
+| [`pack_lines`](#songleaf.packing.pack_lines)(widths, \*, width, separator[, ...])  | One unit to a row: a lyrics handout, where a line is never run on into the next.              |
 | [`pack_structured`](#songleaf.packing.pack_structured)(widths, \*, width, separator)    | The rows of least `row_cost * rows + sum(break_costs at the breaks)`.                         |
 | [`rhyme_key`](#songleaf.packing.rhyme_key)(line)                                  | The sound a line ends on, as letters: the last vowel group of its last word and what follows. |
 
-### songleaf.packing.line_break_costs(lines, , between_quatrains=0.0, between_couplets=0.3, inside_couplet=1.0, rhyme=1.0, repeat=0.5)
+### songleaf.packing.line_break_costs(lines, `*`, between_quatrains=0.0, between_couplets=0.3, inside_couplet=1.0, rhyme=1.0, repeat=0.5)
 
 The cost of a row break after each line of a paragraph but the last.
 
@@ -57,14 +59,21 @@ and its repeat `repeat` more.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### songleaf.packing.pack_greedy(widths, , width, separator, break_costs=())
+### songleaf.packing.pack_greedy(widths, `*`, width, separator, break_costs=())
 
 As many units on each row as fit. `break_costs` is accepted and ignored.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
 
-### songleaf.packing.pack_structured(widths, , width, separator, break_costs=(), row_cost=2.0)
+### songleaf.packing.pack_lines(widths, `*`, width, separator, break_costs=())
+
+One unit to a row: a lyrics handout, where a line is never run on into the next.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
+
+### songleaf.packing.pack_structured(widths, `*`, width, separator, break_costs=(), row_cost=2.0)
 
 The rows of least `row_cost * rows + sum(break_costs at the breaks)`.
 

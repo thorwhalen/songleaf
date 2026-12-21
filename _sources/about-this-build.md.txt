@@ -5,19 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-06 01:38 UTC** from commit <a href="https://github.com/thorwhalen/songleaf/commit/4ef2c53520c839d0c0ed26eeb8dc17fd575ddb6e"><code>4ef2c53</code></a> on branch <code>main</code>, for **songleaf 0.0.38** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-21 07:45 UTC** from commit <a href="https://github.com/thorwhalen/songleaf/commit/6a90a1ee9b175a1107843bf98369dd8c0b1f7c66"><code>6a90a1e</code></a> on branch <code>main</code>, for **songleaf 0.0.39** (from <code>pyproject.toml</code>).
 
 :::{warning}
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.38) is behind the latest release on PyPI (0.0.39): `pip install songleaf` gives newer code than these docs describe.
+- The documented version (0.0.39) is behind the latest release on PyPI (0.0.40): `pip install songleaf` gives newer code than these docs describe.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/songleaf/commit/4ef2c53520c839d0c0ed26eeb8dc17fd575ddb6e"><code>4ef2c53520c839d0c0ed26eeb8dc17fd575ddb6e</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/songleaf/commit/6a90a1ee9b175a1107843bf98369dd8c0b1f7c66"><code>6a90a1ee9b175a1107843bf98369dd8c0b1f7c66</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +28,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>thorwhalen/songleaf</code> |
-| Run | <a href="https://github.com/thorwhalen/songleaf/actions/runs/47593920228">47593920228</a> |
+| Run | <a href="https://github.com/thorwhalen/songleaf/actions/runs/50753582198">50753582198</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>4ef2c53520c839d0c0ed26eeb8dc17fd575ddb6e</code> (in the history of the built commit) |
+| Event commit | <code>6a90a1ee9b175a1107843bf98369dd8c0b1f7c66</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +55,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/songleaf/0.0.39/">0.0.39</a>, newer than the documented version (0.0.38).
+Latest release: <a href="https://pypi.org/project/songleaf/0.0.40/">0.0.40</a>, newer than the documented version (0.0.39).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/songleaf && cd songleaf
-git checkout 4ef2c53520c839d0c0ed26eeb8dc17fd575ddb6e
+git checkout 6a90a1ee9b175a1107843bf98369dd8c0b1f7c66
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

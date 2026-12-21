@@ -81,7 +81,7 @@ The provider: the song’s first `score` annotation with notation Verovio reads,
 * **Return type:**
   [`ScoreSnippet`](songleaf.snippets.html.md#songleaf.snippets.ScoreSnippet) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### songleaf.engrave.snippet_from_svg(svg, , start=0)
+### songleaf.engrave.snippet_from_svg(svg, `*`, start=0)
 
 A `ScoreSnippet` drawing a Verovio *svg*, sized in its staff spaces.
 

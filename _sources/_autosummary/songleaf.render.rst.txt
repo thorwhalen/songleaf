@@ -14,6 +14,7 @@ songleaf.render
       CHORD_PLACEMENTS
       PACKERS
       LAYOUT_OPTIONS
+      LAYOUT_PRESETS
    
    .. rubric:: Functions
 

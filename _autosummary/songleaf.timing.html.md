@@ -81,7 +81,7 @@ alias of [`Callable`](https://docs.python.org/3/library/collections.abc.html#col
 
 Where each service’s id sits in a link to it (a watch, share, embed or track URL).
 
-### songleaf.timing.align_anchors(anchors, lrc, , min_word_len=3, short_word_weight=0.3, prefix_weight=0.8, last_line_ms=3000, max_line_ms=8000)
+### songleaf.timing.align_anchors(anchors, lrc, `*`, min_word_len=3, short_word_weight=0.3, prefix_weight=0.8, last_line_ms=3000, max_line_ms=8000)
 
 Times for sparse word anchors: `[{"index", "t_s", "confidence"}]`, one per anchor.
 
@@ -116,7 +116,7 @@ O(anchors x words), fine for a song.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### songleaf.timing.align_lrc(song, lrc, , min_f1=0.5, lookahead=4)
+### songleaf.timing.align_lrc(song, lrc, `*`, min_f1=0.5, lookahead=4)
 
 `(line start offset, ms)` pairs: LRC lines matched in order to the song’s lines.
 
@@ -127,7 +127,7 @@ matches none is skipped (an ad lib, a line the song does not have).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`int`](https://docs.python.org/3/builtins/functions.html#int)]]
 
-### songleaf.timing.fetch_lrclib(title, artist, , duration_s=None, get_json=None)
+### songleaf.timing.fetch_lrclib(title, artist, `*`, duration_s=None, get_json=None)
 
 LRCLIB’s synced lyrics (LRC text) for a song, or None. Use it with
 [`with_lrc()`](#songleaf.timing.with_lrc), which keeps the times only.
@@ -172,7 +172,7 @@ Word-overlap F1 of two lines (case and punctuation ignored).
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### songleaf.timing.with_anchor_times(song, anchors, lrc_text, , source='lrc', \*\*align_kwargs)
+### songleaf.timing.with_anchor_times(song, anchors, lrc_text, `*`, source='lrc', \*\*align_kwargs)
 
 `song` with a `"time"` annotation per timed anchor (earlier ones replaced).
 
@@ -193,7 +193,7 @@ as [`with_lrc()`](#songleaf.timing.with_lrc) does, so line times and anchor time
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
-### songleaf.timing.with_lrc(song, lrc_text, , source='lrc', \*\*align_kwargs)
+### songleaf.timing.with_lrc(song, lrc_text, `*`, source='lrc', \*\*align_kwargs)
 
 `song` with `"time"` annotations from an LRC (earlier ones replaced).
 

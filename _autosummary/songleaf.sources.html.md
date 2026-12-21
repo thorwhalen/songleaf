@@ -67,7 +67,7 @@ The JSON-ready form.
 
 Where a copy of the corpus zip is found under the data root, before sung looks.
 
-### *class* songleaf.sources.KaggleChordsSource(, loader=None, min_score=70)
+### *class* songleaf.sources.KaggleChordsSource(`*`, loader=None, min_score=70)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -93,14 +93,14 @@ The song with this id, parsed into a `Song`.
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
-#### search(query='', , title='', artist='', lyrics='', limit=10)
+#### search(query='', `*`, title='', artist='', lyrics='', limit=10)
 
 Songs matching every given constraint, best first.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](#songleaf.sources.Hit)]
 
-#### search_tiers(query, , limit=10)
+#### search_tiers(query, `*`, limit=10)
 
 The songs whose title, artist or lyrics match `query`, by where they match.
 
@@ -125,7 +125,7 @@ Lyrics hold every word of the query, rank by popularity, and carry
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](#songleaf.sources.Hit)]]
 
-### *class* songleaf.sources.LocalFolderSource(root=None, , name='local_folder')
+### *class* songleaf.sources.LocalFolderSource(root=None, `*`, name='local_folder')
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -174,7 +174,7 @@ The song at this relative path, parsed if it’s a chart, else score-linked.
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
-#### search(query='', , title='', artist='', lyrics='', limit=10)
+#### search(query='', `*`, title='', artist='', lyrics='', limit=10)
 
 Substring-match the query/title/artist against each file’s name.
 
@@ -215,7 +215,7 @@ went online for must not be cut by the corpus’s near misses.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)
 
-### songleaf.sources.get_song(key, , sources=None)
+### songleaf.sources.get_song(key, `*`, sources=None)
 
 The song named by `key` (`"<source>:<id>"`), from the source of that name.
 
@@ -232,7 +232,7 @@ sung reads the variable itself.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### songleaf.sources.search(query='', , title='', artist='', lyrics='', limit=10, sources=None)
+### songleaf.sources.search(query='', `*`, title='', artist='', lyrics='', limit=10, sources=None)
 
 Search every source and merge the hits, best first.
 
@@ -244,7 +244,7 @@ Search every source and merge the hits, best first.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](#songleaf.sources.Hit)]
 
-### songleaf.sources.search_tiers(query, , limit=10, sources=None)
+### songleaf.sources.search_tiers(query, `*`, limit=10, sources=None)
 
 Every source’s songs whose title, artist or lyrics match `query`, by where they match.
 

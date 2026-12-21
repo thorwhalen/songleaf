@@ -332,7 +332,7 @@ all of them are ranked, so this is not the number kept.
 A word of the query and a word of a label are the same word from this fuzzy ratio (0-100),
 for words of [`songleaf.match.TYPO_MIN_LENGTH`](songleaf.match.html.md#songleaf.match.TYPO_MIN_LENGTH) letters or more.
 
-### *class* songleaf.online.StoredWebSource(store=None, , kinds=('web', 'ug', 'paste'))
+### *class* songleaf.online.StoredWebSource(store=None, `*`, kinds=('web', 'ug', 'paste'))
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -362,14 +362,14 @@ The kept song `web:<song_id>`.
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
-#### search(query='', , title='', artist='', lyrics='', limit=10)
+#### search(query='', `*`, title='', artist='', lyrics='', limit=10)
 
 The kept web songs matching every given constraint, the most query words first.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-#### search_tiers(query, , limit=10)
+#### search_tiers(query, `*`, limit=10)
 
 The kept web songs by where `query` matched (see [`songleaf.sources.search_tiers()`](songleaf.sources.html.md#songleaf.sources.search_tiers)).
 
@@ -480,7 +480,7 @@ of four letters or more forgives a typo or an inflection (`rivers`/`river`).
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### songleaf.online.expand(query, , sites=None, fetch=None, store=None, max_extractions=3, \*\*find_kwargs)
+### songleaf.online.expand(query, `*`, sites=None, fetch=None, store=None, max_extractions=3, \*\*find_kwargs)
 
 Find `query` on the web sites, keep the best usable result, and return it.
 
@@ -492,7 +492,7 @@ At most `max_extractions` are extracted; `None` when none is usable.
 * **Return type:**
   [`Found`](#songleaf.online.Found) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### songleaf.online.find_online(query, , sites=None, fetch=None, limit=20, min_closeness=0.6, chords_bonus=0.1)
+### songleaf.online.find_online(query, `*`, sites=None, fetch=None, limit=20, min_closeness=0.6, chords_bonus=0.1)
 
 Every site’s candidates for `query`, best first: `(score, candidate, site)`.
 
@@ -508,7 +508,7 @@ and skipped.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`float`](https://docs.python.org/3/builtins/functions.html#float), [`Candidate`](#songleaf.online.Candidate), [`WebSite`](#songleaf.online.WebSite)]]
 
-### songleaf.online.import_url(url, , sites=None, fetch=None, store=None, refresh=False)
+### songleaf.online.import_url(url, `*`, sites=None, fetch=None, store=None, refresh=False)
 
 Read the song page at `url` and keep it, like a song a search found.
 
@@ -522,14 +522,14 @@ neither lyrics nor chords (no [`is_usable()`](#songleaf.online.is_usable) bar: t
 * **Return type:**
   [`Found`](#songleaf.online.Found)
 
-### songleaf.online.is_usable(song, , chords, min_lyric_lines=4, min_chords=4)
+### songleaf.online.is_usable(song, `*`, chords, min_lyric_lines=4, min_chords=4)
 
 Whether an extracted song is worth keeping: enough lyrics, and chords if promised.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### songleaf.online.kept_keys(store, , kinds=('web', 'ug', 'paste'))
+### songleaf.online.kept_keys(store, `*`, kinds=('web', 'ug', 'paste'))
 
 The keys of `store` holding songs the reader brought in (see [`KEPT_SOURCES`](#songleaf.online.KEPT_SOURCES)).
 
@@ -603,7 +603,7 @@ response that is not a page.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### songleaf.online.site_for_url(url, , sites=None)
+### songleaf.online.site_for_url(url, `*`, sites=None)
 
 The site that reads the page at `url`, and the page as a [`Candidate`](#songleaf.online.Candidate).
 

@@ -38,7 +38,7 @@ than dicts uses [`songleaf.sources`](songleaf.sources.html.md#module-songleaf.so
 
 Every operation, in the order the CLI lists them.
 
-### songleaf.tools.build_index(, path='')
+### songleaf.tools.build_index(`*`, path='')
 
 Build the search index of the Kaggle corpus, once, where the corpus zip is.
 
@@ -49,7 +49,7 @@ replacing the zip. `path` defaults to beside the zip under the data root.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.export(query, , format='chordpro', transpose=0, output='', pick=1, refresh=False, sources=None, store=None)
+### songleaf.tools.export(query, `*`, format='chordpro', transpose=0, output='', pick=1, refresh=False, sources=None, store=None)
 
 Export a song as ChordPro (`chordpro`) or plain text with chords over lyrics (`text`).
 
@@ -62,7 +62,7 @@ chords that sound before their syllable travel in the `x_songleaf_before` direct
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.forget(key, , store=None, library_root=None)
+### songleaf.tools.forget(key, `*`, store=None, library_root=None)
 
 Remove a song from the stored songs, from every list it was in, and from every Viewed list.
 
@@ -72,14 +72,14 @@ It can be found and stored again by searching. Returns `{"key", "deleted"}`;
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.import_file(path='-', , title='', artist='', url='', format='', store=None)
+### songleaf.tools.import_file(path='-', `*`, title='', artist='', url='', format='', store=None)
 
 Read pasted song text from a file (`-`: standard input) and store it; see `import_text`.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.import_text(text, , title='', artist='', url='', key='', capo='', format='', store=None)
+### songleaf.tools.import_text(text, `*`, title='', artist='', url='', key='', capo='', format='', store=None)
 
 Store a song pasted from anywhere: Ultimate Guitar markup, ChordPro, OpenSong or plain chords over lyrics.
 
@@ -93,7 +93,7 @@ and is then usable like any other: `sheet <key>`, `song <key>`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.import_url(url, , refresh=False, web_sites='', store=None, source=None, fetch=None)
+### songleaf.tools.import_url(url, `*`, refresh=False, web_sites='', store=None, source=None, fetch=None)
 
 Read one song page you name (a chord site’s URL) and keep it, so search finds it.
 
@@ -111,7 +111,7 @@ with instead of the registry’s (for tests or a site of your own).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.media(query, , youtube='', spotify='', pick=1, store=None, sources=None)
+### songleaf.tools.media(query, `*`, youtube='', spotify='', pick=1, store=None, sources=None)
 
 Link the song’s recording: a YouTube video and/or a Spotify track, by id or link.
 
@@ -121,7 +121,7 @@ An id given as `""` is left as it is; `"-"` removes it. Returns
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.search(query='', , title='', artist='', lyrics='', limit=10, list_songs=3, web='', web_sites='', sources=None, store=None, library_root=None, fetch=None)
+### songleaf.tools.search(query='', `*`, title='', artist='', lyrics='', limit=10, list_songs=3, web='', web_sites='', sources=None, store=None, library_root=None, fetch=None)
 
 Find songs with one query: in your lists’ names, then titles, artists and lyrics.
 
@@ -148,7 +148,7 @@ whole query (another song of the same name, or the artist’s other songs, do no
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### songleaf.tools.sheet(query, , output='', pick=1, refresh=False, layout='dense', transpose=0, scale=1.0, web='', sources=None, store=None, renderer=None)
+### songleaf.tools.sheet(query, `*`, output='', pick=1, refresh=False, layout='dense', transpose=0, scale=1.0, web='', sources=None, store=None, renderer=None)
 
 Make a one-page song sheet (PDF) for the best match of `query`.
 
@@ -181,7 +181,7 @@ make the sheet from the key it shows.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.snippet(query, notation, , line=0, format='abc', pick=1, store=None, sources=None)
+### songleaf.tools.snippet(query, notation, `*`, line=0, format='abc', pick=1, store=None, sources=None)
 
 Put a score snippet over one line of a song; the `score` layout draws it on the sheet.
 
@@ -194,7 +194,7 @@ first). `format` may also be `musicxml` or `mei` (drawn with the
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.song(query, , pick=1, refresh=False, transpositions=6, sources=None, store=None)
+### songleaf.tools.song(query, `*`, pick=1, refresh=False, transpositions=6, sources=None, store=None)
 
 The song itself as JSON: lyrics text, chords and sections, and every key it can move to.
 
@@ -211,7 +211,7 @@ no chords) and `transpositions`: one table per shift from
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.songbook(group, , output='', title='', layout='dense', scale=1.0, library_root=None, sources=None, store=None, renderer=None)
+### songleaf.tools.songbook(group, `*`, output='', title='', layout='dense', scale=1.0, library_root=None, sources=None, store=None, renderer=None)
 
 Render a list (group) of songs as one PDF: a table of contents, then every song at its fitted size.
 
@@ -225,14 +225,14 @@ list’s name. `layout` and `scale` are as for `sheet`. The PDF goes to
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.songs(, store=None)
+### songleaf.tools.songs(`*`, store=None)
 
 The keys of the stored songs.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### songleaf.tools.sync(query, , lrc='', lrclib=False, pick=1, store=None, sources=None, get_json=None)
+### songleaf.tools.sync(query, `*`, lrc='', lrclib=False, pick=1, store=None, sources=None, get_json=None)
 
 Time the song’s lines from an LRC, so the page can scroll with the recording.
 
@@ -244,7 +244,7 @@ Time the song’s lines from an LRC, so the page can scroll with the recording.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.unview(key, , user='', library_root=None)
+### songleaf.tools.unview(key, `*`, user='', library_root=None)
 
 Take a song out of `user`’s Viewed list. It stays stored, and in its lists.
 
@@ -254,7 +254,7 @@ time can be given back to [`view()`](#songleaf.tools.view) to undo.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.view(key, , user='', at=0.0, store=None, library_root=None)
+### songleaf.tools.view(key, `*`, user='', at=0.0, store=None, library_root=None)
 
 Put a stored song at the top of `user`’s Viewed list: they just opened it.
 
@@ -264,7 +264,7 @@ a song it took out back where it was. Returns `{"key", "viewed_at"}`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.tools.viewed(, user='', store=None, library_root=None)
+### songleaf.tools.viewed(`*`, user='', store=None, library_root=None)
 
 The songs `user` opened, the most recent first: `key`, `title`, `artist`, `viewed_at`.
 

@@ -84,7 +84,7 @@ ValueError: edges[0]: a group cannot contain itself ('a')
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.library.drop_item(item, , root=None)
+### songleaf.library.drop_item(item, `*`, root=None)
 
 Take `item` (a song key) out of every group; returns the document, saved if it changed.
 
@@ -149,14 +149,14 @@ of the name.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### songleaf.library.read_groups(, root=None)
+### songleaf.library.read_groups(`*`, root=None)
 
 `{"revision", "snapshot"}`: the current groups, revision 0 when there are none.
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.library.save_groups(snapshot, , revision, root=None, keep_item=None)
+### songleaf.library.save_groups(snapshot, `*`, revision, root=None, keep_item=None)
 
 Replace the groups with `snapshot`, made from `revision`; returns the new document.
 

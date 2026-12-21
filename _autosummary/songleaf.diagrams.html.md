@@ -65,14 +65,14 @@ for what [`songleaf.harmony.parse_chord()`](songleaf.harmony.html.md#songleaf.ha
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`int`](https://docs.python.org/3/builtins/functions.html#int), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### songleaf.diagrams.draw_strip(canvas, symbols, kind, , left, bottom, width, size, font, style=DiagramStyle(piano_width=4.2, piano_height=1.5, guitar_width=1.9, guitar_height=2.2, label_scale=0.6, gap=0.7, line_color='#555555', mark_color='#222222', black_key_color='#444444'))
+### songleaf.diagrams.draw_strip(canvas, symbols, kind, `*`, left, bottom, width, size, font, style=DiagramStyle(piano_width=4.2, piano_height=1.5, guitar_width=1.9, guitar_height=2.2, label_scale=0.6, gap=0.7, line_color='#555555', mark_color='#222222', black_key_color='#444444'))
 
 Draw the diagrams in rows, left to right, the strip’s bottom at `bottom`.
 
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### songleaf.diagrams.guitar_shape(symbol, , tuning=(4, 9, 2, 7, 11, 4), max_fret=12)
+### songleaf.diagrams.guitar_shape(symbol, `*`, tuning=(4, 9, 2, 7, 11, 4), max_fret=12)
 
 Frets per string, low to high (`None` = not played), or None if none is found.
 
@@ -86,7 +86,7 @@ The distinct chord symbols of `song` that [`chord_tones()`](#songleaf.diagrams.c
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### songleaf.diagrams.strip_height(n, kind, size, width, , style=DiagramStyle(piano_width=4.2, piano_height=1.5, guitar_width=1.9, guitar_height=2.2, label_scale=0.6, gap=0.7, line_color='#555555', mark_color='#222222', black_key_color='#444444'))
+### songleaf.diagrams.strip_height(n, kind, size, width, `*`, style=DiagramStyle(piano_width=4.2, piano_height=1.5, guitar_width=1.9, guitar_height=2.2, label_scale=0.6, gap=0.7, line_color='#555555', mark_color='#222222', black_key_color='#444444'))
 
 The height a strip of `n` diagrams takes across `width` (0 for none).
 

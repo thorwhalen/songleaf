@@ -34,6 +34,9 @@ one page ([`fit_font_size()`](#songleaf.render.fit_font_size)), then draws it:
   dark grey, and chords are coloured by their function in the key estimated
   from the chords ([`songleaf.harmony`](songleaf.harmony.html.md#module-songleaf.harmony)): the tonic darker, the key’s other
   chords in the usual blue, chords outside the key in a warm accent;
+- `keep_stanzas` and `balance`: a stanza moves whole to the next column, and the columns
+  of a one-page sheet end at about the same height; with `packing="lines"` (a line to a
+  row) and `shading` they are the `handout` preset, a lyrics-only sheet (songleaf#76);
 - section labels are small grey prefixes (`V1`, `Ch`) on a section’s first row;
 - only a song that cannot fit at `min_font_size` spills onto more pages.
 
@@ -62,6 +65,7 @@ not covered by either.
 | [`CHORD_PLACEMENTS`](#songleaf.render.CHORD_PLACEMENTS) | The chord placements a [`SheetLayout`](#songleaf.render.SheetLayout) can name.                                                                                             |
 | [`PACKERS`](#songleaf.render.PACKERS)          | The line packers a [`SheetLayout`](#songleaf.render.SheetLayout) can name (see [`songleaf.packing`](songleaf.packing.html.md#module-songleaf.packing)). |
 | [`LAYOUT_OPTIONS`](#songleaf.render.LAYOUT_OPTIONS)   | What each option of a layout spec changes, from the v1 layout (`dense`).                                                                                                                  |
+| [`LAYOUT_PRESETS`](#songleaf.render.LAYOUT_PRESETS)   | `"handout"` is a lyrics-only sheet (songleaf#76).                                                                                                                                         |
 
 ### Functions
 
@@ -141,7 +145,7 @@ Typography of the dense layouts. Lengths are fractions of the lyric font size.
 
 Where the bundled TrueType fonts live (with their licence).
 
-### *class* songleaf.render.InlineChords(, snap_to_syllables=True)
+### *class* songleaf.render.InlineChords(`*`, snap_to_syllables=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -152,9 +156,16 @@ Chords in the lyric line, right before their syllable; a chord-only line is a ro
   or the syllable’s start (see `_syllable_start()`); the song’s
   annotations are not changed.
 
-### songleaf.render.LAYOUT_OPTIONS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)]* *= {'chords-only': {'lyrics': False}, 'dense': {}, 'guitar': {'diagrams': 'guitar'}, 'inline': {'chords': 'inline'}, 'overlap': {'chords': 'over', 'style': {'chord_halo': '#ffffff', 'chord_rise': 0.42}}, 'packed': {'packing': 'structured'}, 'piano': {'diagrams': 'piano'}, 'score': {'score': True}, 'shaded': {'shading': True}, 'two-column': {'columns': 2}}*
+### songleaf.render.LAYOUT_OPTIONS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)]* *= {'chords-only': {'lyrics': False}, 'dense': {}, 'guitar': {'diagrams': 'guitar'}, 'inline': {'chords': 'inline'}, 'lines': {'packing': 'lines'}, 'overlap': {'chords': 'over', 'style': {'chord_halo': '#ffffff', 'chord_rise': 0.42}}, 'packed': {'packing': 'structured'}, 'piano': {'diagrams': 'piano'}, 'score': {'score': True}, 'shaded': {'shading': True}, 'stanzas': {'balance': True, 'keep_stanzas': True}, 'two-column': {'columns': 2}}*
 
 What each option of a layout spec changes, from the v1 layout (`dense`).
+
+### songleaf.render.LAYOUT_PRESETS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]* *= {'handout': 'lines+two-column+stanzas+shaded'}*
+
+`"handout"` is a lyrics-only sheet (songleaf#76).
+
+* **Type:**
+  Named bundles of options
 
 ### *class* songleaf.render.OverChords
 
@@ -162,11 +173,11 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Chords above their syllables, smaller and lighter, overlapping the lyric row by `chord_rise`.
 
-### songleaf.render.PACKERS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)]* *= {'greedy': <function pack_greedy>, 'structured': <function pack_structured>}*
+### songleaf.render.PACKERS *: [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), [Callable](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)]* *= {'greedy': <function pack_greedy>, 'lines': <function pack_lines>, 'structured': <function pack_structured>}*
 
 The line packers a [`SheetLayout`](#songleaf.render.SheetLayout) can name (see [`songleaf.packing`](songleaf.packing.html.md#module-songleaf.packing)).
 
-### *class* songleaf.render.SheetLayout(chords='over', packing='greedy', columns=1, shading=False, diagrams=None, style=DenseStyle(), score=False, lyrics=True)
+### *class* songleaf.render.SheetLayout(chords='over', packing='greedy', columns=1, keep_stanzas=False, balance=False, shading=False, diagrams=None, style=DenseStyle(), score=False, lyrics=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -179,6 +190,10 @@ One way to lay a song out on a page.
   * **packing** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)) – Which lines share a row: `"greedy"` or `"structured"`, or
     any packer with the signature of [`songleaf.packing.pack_greedy()`](songleaf.packing.html.md#songleaf.packing.pack_greedy).
   * **columns** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Columns per page.
+  * **keep_stanzas** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – A stanza moves whole to the next column rather than split between
+    two (unless it is longer than a column).
+  * **balance** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – The columns of a one-page sheet are as short as they can be, so
+    they end at about the same height instead of the first one filling up.
   * **shading** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Shade sections, repeated lines and chord functions.
   * **diagrams** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `"piano"` or `"guitar"` draws the song’s chords as a strip
     of diagrams at the foot of the first page ([`songleaf.diagrams`](songleaf.diagrams.html.md#module-songleaf.diagrams));
@@ -217,7 +232,7 @@ provenance are kept; the chords are no longer annotations, they *are* the text.
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
-### songleaf.render.fit_font_size(song, , page_size='A4', margin=14.0, style=None, layout=None, min_font_size=6.0, max_font_size=72.0, precision=0.05, snippets=None)
+### songleaf.render.fit_font_size(song, `*`, page_size='A4', margin=14.0, style=None, layout=None, min_font_size=6.0, max_font_size=72.0, precision=0.05, snippets=None)
 
 The largest lyric font size at which `song` fits one page in `layout` (default: v1’s).
 
@@ -229,7 +244,7 @@ is the score-snippet provider of a `score` layout (default
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### songleaf.render.layout_named(spec, , style=None)
+### songleaf.render.layout_named(spec, `*`, style=None)
 
 The layout of a spec: options of [`LAYOUT_OPTIONS`](#songleaf.render.LAYOUT_OPTIONS) joined by `+` (`"inline+two-column"`).
 
@@ -266,7 +281,7 @@ A `(song, output) -> dict` renderer for `layout`, the shape `sheet`’s `rendere
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)
 
-### songleaf.render.on_paper(color, alpha=1.0, , paper='#ffffff')
+### songleaf.render.on_paper(color, alpha=1.0, `*`, paper='#ffffff')
 
 `color` at opacity `alpha` over `paper`, as one opaque colour: what ink at that opacity shows.
 
@@ -278,7 +293,7 @@ A `(song, output) -> dict` renderer for `layout`, the shape `sheet`’s `rendere
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### songleaf.render.render_dense_a4(song, output, , page_size='A4', margin=14.0, style=None, min_font_size=6.0, max_font_size=72.0)
+### songleaf.render.render_dense_a4(song, output, `*`, page_size='A4', margin=14.0, style=None, min_font_size=6.0, max_font_size=72.0)
 
 Render `song` in the v1 layout as a PDF to `output` (a path or a binary file object).
 
@@ -289,7 +304,7 @@ The same as [`render_sheet()`](#songleaf.render.render_sheet) with `layout="dens
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.render.render_sheet(song, output, , layout='dense', page_size='A4', margin=14.0, min_font_size=6.0, max_font_size=72.0, scale=1.0, snippets=None)
+### songleaf.render.render_sheet(song, output, `*`, layout='dense', page_size='A4', margin=14.0, min_font_size=6.0, max_font_size=72.0, scale=1.0, snippets=None)
 
 Render `song` in `layout` (a [`SheetLayout`](#songleaf.render.SheetLayout) or a spec) as a PDF to `output`.
 

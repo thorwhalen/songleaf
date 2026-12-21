@@ -117,14 +117,14 @@ The JSON-ready form (what the store persists).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.model.chord(at, symbol, , timing='at')
+### songleaf.model.chord(at, symbol, `*`, timing='at')
 
 A chord landing on the syllable that starts at offset `at`.
 
 * **Return type:**
   [`Annotation`](#songleaf.model.Annotation)
 
-### songleaf.model.score_link(start, end, , source, id, url='', format='', notation='', rule='')
+### songleaf.model.score_link(start, end, `*`, source, id, url='', format='', notation='', rule='')
 
 A link from `[start, end)` to a score snippet held by a source.
 

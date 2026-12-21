@@ -86,7 +86,7 @@ The JSON-ready form.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### *class* songleaf.KaggleChordsSource(, loader=None, min_score=70)
+### *class* songleaf.KaggleChordsSource(`*`, loader=None, min_score=70)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -112,14 +112,14 @@ The song with this id, parsed into a [`Song`](#songleaf.Song).
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
-#### search(query='', , title='', artist='', lyrics='', limit=10)
+#### search(query='', `*`, title='', artist='', lyrics='', limit=10)
 
 Songs matching every given constraint, best first.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](songleaf.sources.html.md#songleaf.sources.Hit)]
 
-#### search_tiers(query, , limit=10)
+#### search_tiers(query, `*`, limit=10)
 
 The songs whose title, artist or lyrics match `query`, by where they match.
 
@@ -144,7 +144,7 @@ Lyrics hold every word of the query, rank by popularity, and carry
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Hit`](songleaf.sources.html.md#songleaf.sources.Hit)]]
 
-### *class* songleaf.SheetLayout(chords='over', packing='greedy', columns=1, shading=False, diagrams=None, style=DenseStyle(), score=False, lyrics=True)
+### *class* songleaf.SheetLayout(chords='over', packing='greedy', columns=1, keep_stanzas=False, balance=False, shading=False, diagrams=None, style=DenseStyle(), score=False, lyrics=True)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -157,6 +157,10 @@ One way to lay a song out on a page.
   * **packing** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)) – Which lines share a row: `"greedy"` or `"structured"`, or
     any packer with the signature of [`songleaf.packing.pack_greedy()`](songleaf.packing.html.md#songleaf.packing.pack_greedy).
   * **columns** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Columns per page.
+  * **keep_stanzas** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – A stanza moves whole to the next column rather than split between
+    two (unless it is longer than a column).
+  * **balance** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – The columns of a one-page sheet are as short as they can be, so
+    they end at about the same height instead of the first one filling up.
   * **shading** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Shade sections, repeated lines and chord functions.
   * **diagrams** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `"piano"` or `"guitar"` draws the song’s chords as a strip
     of diagrams at the foot of the first page ([`songleaf.diagrams`](songleaf.diagrams.html.md#module-songleaf.diagrams));
@@ -216,14 +220,14 @@ The JSON-ready form (what the store persists).
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.chord(at, symbol, , timing='at')
+### songleaf.chord(at, symbol, `*`, timing='at')
 
 A chord landing on the syllable that starts at offset `at`.
 
 * **Return type:**
   [`Annotation`](songleaf.model.html.md#songleaf.model.Annotation)
 
-### songleaf.fit_font_size(song, , page_size='A4', margin=14.0, style=None, layout=None, min_font_size=6.0, max_font_size=72.0, precision=0.05, snippets=None)
+### songleaf.fit_font_size(song, `*`, page_size='A4', margin=14.0, style=None, layout=None, min_font_size=6.0, max_font_size=72.0, precision=0.05, snippets=None)
 
 The largest lyric font size at which `song` fits one page in `layout` (default: v1’s).
 
@@ -235,14 +239,14 @@ is the score-snippet provider of a `score` layout (default
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### songleaf.get_song(key, , sources=None)
+### songleaf.get_song(key, `*`, sources=None)
 
 The song named by `key` (`"<source>:<id>"`), from the source of that name.
 
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
-### songleaf.layout_named(spec, , style=None)
+### songleaf.layout_named(spec, `*`, style=None)
 
 The layout of a spec: options of `LAYOUT_OPTIONS` joined by `+` (`"inline+two-column"`).
 
@@ -279,7 +283,7 @@ A `(song, output) -> dict` renderer for `layout`, the shape `sheet`’s `rendere
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)
 
-### songleaf.parse_chords_over_lyrics(raw, , meta=None, provenance=None)
+### songleaf.parse_chords_over_lyrics(raw, `*`, meta=None, provenance=None)
 
 Parse chords-over-lyrics text into a [`Song`](#songleaf.Song).
 
@@ -291,7 +295,7 @@ Parse chords-over-lyrics text into a [`Song`](#songleaf.Song).
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
-### songleaf.render_dense_a4(song, output, , page_size='A4', margin=14.0, style=None, min_font_size=6.0, max_font_size=72.0)
+### songleaf.render_dense_a4(song, output, `*`, page_size='A4', margin=14.0, style=None, min_font_size=6.0, max_font_size=72.0)
 
 Render `song` in the v1 layout as a PDF to `output` (a path or a binary file object).
 
@@ -302,7 +306,7 @@ The same as [`render_sheet()`](#songleaf.render_sheet) with `layout="dense"`. Re
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.render_sheet(song, output, , layout='dense', page_size='A4', margin=14.0, min_font_size=6.0, max_font_size=72.0, scale=1.0, snippets=None)
+### songleaf.render_sheet(song, output, `*`, layout='dense', page_size='A4', margin=14.0, min_font_size=6.0, max_font_size=72.0, scale=1.0, snippets=None)
 
 Render `song` in `layout` (a [`SheetLayout`](#songleaf.SheetLayout) or a spec) as a PDF to `output`.
 
@@ -320,7 +324,7 @@ that runs onto a second page. It never goes past `max_font_size`.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.score_link(start, end, , source, id, url='', format='', notation='', rule='')
+### songleaf.score_link(start, end, `*`, source, id, url='', format='', notation='', rule='')
 
 A link from `[start, end)` to a score snippet held by a source.
 
@@ -331,7 +335,7 @@ when picked by hand). Both are left out of the body when empty.
 * **Return type:**
   [`Annotation`](songleaf.model.html.md#songleaf.model.Annotation)
 
-### songleaf.search(query='', , title='', artist='', lyrics='', limit=10, sources=None)
+### songleaf.search(query='', `*`, title='', artist='', lyrics='', limit=10, sources=None)
 
 Search every source and merge the hits, best first.
 
@@ -350,7 +354,7 @@ A section (verse, chorus, …) spanning `[start, end)`.
 * **Return type:**
   [`Annotation`](songleaf.model.html.md#songleaf.model.Annotation)
 
-### songleaf.sheet(query, , output='', pick=1, refresh=False, layout='dense', transpose=0, scale=1.0, web='', sources=None, store=None, renderer=None)
+### songleaf.sheet(query, `*`, output='', pick=1, refresh=False, layout='dense', transpose=0, scale=1.0, web='', sources=None, store=None, renderer=None)
 
 Make a one-page song sheet (PDF) for the best match of `query`.
 
@@ -390,7 +394,7 @@ Songs as JSON files in `rootdir` (default: the `songs` data dir).
 * **Return type:**
   [`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Song`](songleaf.model.html.md#songleaf.model.Song)]
 
-### songleaf.songs(, store=None)
+### songleaf.songs(`*`, store=None)
 
 The keys of the stored songs.
 

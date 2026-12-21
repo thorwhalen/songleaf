@@ -58,7 +58,7 @@ True if `token` reads as a chord symbol (`G`, `F#m7b5`, `E7(#9)`, `C/G`).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### songleaf.parse.parse_chords_over_lyrics(raw, , meta=None, provenance=None)
+### songleaf.parse.parse_chords_over_lyrics(raw, `*`, meta=None, provenance=None)
 
 Parse chords-over-lyrics text into a `Song`.
 

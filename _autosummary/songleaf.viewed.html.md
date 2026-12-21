@@ -48,7 +48,7 @@ The file stem of the list everyone shares when the host names no viewer.
 
 The most songs one Viewed list keeps; opening one more forgets the least recent.
 
-### songleaf.viewed.drop_everywhere(key, , root=None)
+### songleaf.viewed.drop_everywhere(key, `*`, root=None)
 
 Take `key` out of every viewer’s list (the song was deleted); returns how many held it.
 
@@ -63,14 +63,14 @@ Take `key` out of every viewer’s list (the song was deleted); returns how many
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### songleaf.viewed.read_viewed(, user=None, root=None)
+### songleaf.viewed.read_viewed(`*`, user=None, root=None)
 
 `user`’s Viewed list, the most recent first: `[{"key", "viewed_at"}]`.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### songleaf.viewed.record_view(key, , user=None, at=None, root=None)
+### songleaf.viewed.record_view(key, `*`, user=None, at=None, root=None)
 
 Put `key` at the top of `user`’s Viewed list (or at time `at`); returns the time used.
 
@@ -79,7 +79,7 @@ Put `key` at the top of `user`’s Viewed list (or at time `at`); returns the ti
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### songleaf.viewed.remove_view(key, , user=None, root=None)
+### songleaf.viewed.remove_view(key, `*`, user=None, root=None)
 
 Take `key` out of `user`’s Viewed list; returns when it was viewed, `None` if it was not there.
 

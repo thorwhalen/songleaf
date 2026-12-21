@@ -129,11 +129,11 @@ Raises `ValueError` when the URL is not plain, and [`RefusedPage`](#songleaf.ult
 an official or Pro page. Whether fetching is on is checked by [`extract()`](#songleaf.ultimate_guitar.UltimateGuitarURLSource.extract),
 so a page already kept is still found while it is off.
 
-#### extract(candidate, , fetch=None)
+#### extract(candidate, `*`, fetch=None)
 
 The chart of a [`candidate_for()`](#songleaf.ultimate_guitar.UltimateGuitarURLSource.candidate_for) page as a song (`ValueError` when off).
 
-#### find(query, , limit=0, fetch=None)
+#### find(query, `*`, limit=0, fetch=None)
 
 Nothing, as [`search()`](#songleaf.ultimate_guitar.UltimateGuitarURLSource.search): a web search never asks UG.
 
@@ -151,14 +151,14 @@ Nothing: this source reads the one page it is given and never searches UG.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### songleaf.ultimate_guitar.chart_from_html(page, , url='')
+### songleaf.ultimate_guitar.chart_from_html(page, `*`, url='')
 
 The chart in a UG page’s HTML (its `.js-store` element); see [`chart_from_store()`](#songleaf.ultimate_guitar.chart_from_store).
 
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### songleaf.ultimate_guitar.chart_from_store(store, , url='')
+### songleaf.ultimate_guitar.chart_from_store(store, `*`, url='')
 
 The chart in a UG page’s store: `{"id", "text", "title", "artist", "key", "capo", "type", "url"}`.
 
@@ -183,7 +183,7 @@ Whether *url* is on ultimate-guitar.com (any subdomain).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### songleaf.ultimate_guitar.refusal(url='', , tab_type='')
+### songleaf.ultimate_guitar.refusal(url='', `*`, tab_type='')
 
 Why songleaf will not read this UG page, or `""` when it may.
 

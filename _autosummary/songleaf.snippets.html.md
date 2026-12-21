@@ -179,7 +179,7 @@ A [`ScoreSnippet`](#songleaf.snippets.ScoreSnippet) drawing *tune* on one treble
 * **Return type:**
   [`ScoreSnippet`](#songleaf.snippets.ScoreSnippet)
 
-### songleaf.snippets.mark_segment(song, notation, , segment=None, format='abc')
+### songleaf.snippets.mark_segment(song, notation, `*`, segment=None, format='abc')
 
 A copy of *song* whose one `score` annotation holds *notation* over *segment*.
 
@@ -198,7 +198,7 @@ Raises `ValueError` for an empty or over-long notation, or one with no note.
 * **Return type:**
   [`Tune`](#songleaf.snippets.Tune)
 
-### songleaf.snippets.recorded_snippet(song, , format='abc')
+### songleaf.snippets.recorded_snippet(song, `*`, format='abc')
 
 The song’s first `score` annotation carrying *format* notation, if any.
 

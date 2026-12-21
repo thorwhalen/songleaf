@@ -46,7 +46,7 @@ name -> (function, file extension, media type).
 * **Type:**
   Export formats
 
-### songleaf.export.to_chordpro(song, , transpose=0)
+### songleaf.export.to_chordpro(song, `*`, transpose=0)
 
 The song as ChordPro text, every chord moved by `transpose` semitones.
 
@@ -56,7 +56,7 @@ their label, chords go inline in brackets at the syllable they land on.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### songleaf.export.to_text(song, , transpose=0)
+### songleaf.export.to_text(song, `*`, transpose=0)
 
 The song as plain text: chords above their syllables, `[Label]` at each section.
 

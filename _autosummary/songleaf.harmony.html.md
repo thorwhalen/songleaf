@@ -58,7 +58,7 @@ that key. Ties go to the major key, and to the lower tonic.
 * **Return type:**
   [`Key`](#songleaf.harmony.Key) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### songleaf.harmony.key_name(key, , flats=None)
+### songleaf.harmony.key_name(key, `*`, flats=None)
 
 `"G"`, `"Bb"`, `"F#m"`: the key spelled as its tonic chord.
 
@@ -92,7 +92,7 @@ the chart parser would not read as a chord (`is_chord_token`) is not one.
 
 A copy of `song` with every chord moved by `semitones`, spelled for the new key.
 
-### songleaf.harmony.transpose_chord(symbol, semitones, , flats=False)
+### songleaf.harmony.transpose_chord(symbol, semitones, `*`, flats=False)
 
 `symbol` moved by `semitones`: root and bass move, the rest is kept as written.
 
@@ -111,7 +111,7 @@ A copy of `song` with every chord moved by `semitones`, spelled for the new key.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### songleaf.harmony.transposition_table(symbols, semitones, , key=None)
+### songleaf.harmony.transposition_table(symbols, semitones, `*`, key=None)
 
 The chords of a song moved by `semitones`, spelled for the new key.
 

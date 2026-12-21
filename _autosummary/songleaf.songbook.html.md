@@ -12,7 +12,7 @@ bookmark per song. The renderer is a seam, as in [`songleaf.tools.sheet()`](song
 | [`render_songbook`](#songleaf.songbook.render_songbook)(songs, output, \*[, title, ...])   | Render `songs` (`(key, song)` pairs, in set-list order) as one PDF to `output`.   |
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
 
-### songleaf.songbook.render_songbook(songs, output, , title='Songbook', renderer=None, page_size='A4', toc_size=12.0, footer_size=8.0)
+### songleaf.songbook.render_songbook(songs, output, `*`, title='Songbook', renderer=None, page_size='A4', toc_size=12.0, footer_size=8.0)
 
 Render `songs` (`(key, song)` pairs, in set-list order) as one PDF to `output`.
 

@@ -56,7 +56,7 @@ songleaf keeps the file and the ranking shared with the DataFrame source.
 
 The index’s file name, beside the corpus zip under `datasets/`.
 
-### *class* songleaf.kaggle_index.KaggleChordsIndex(path=None, , min_score=70)
+### *class* songleaf.kaggle_index.KaggleChordsIndex(path=None, `*`, min_score=70)
 
 Bases: [`KaggleChordsSource`](songleaf.sources.html.md#songleaf.sources.KaggleChordsSource)
 
@@ -74,7 +74,7 @@ The song with this id, parsed into a `Song`.
 
 Songs matching every given constraint, best first.
 
-#### search_tiers(query, , limit=10)
+#### search_tiers(query, `*`, limit=10)
 
 The songs whose title, artist or lyrics match `query`, by where they match.
 
@@ -96,7 +96,7 @@ title and artist, whichever is closer; of the artist), then the most popular.
 Lyrics hold every word of the query, rank by popularity, and carry
 `meta["snippet"]`: the line that matched, with its spans.
 
-### songleaf.kaggle_index.build_kaggle_index(, path=None, loader=None, batch_size=5000)
+### songleaf.kaggle_index.build_kaggle_index(`*`, path=None, loader=None, batch_size=5000)
 
 Write the index of the Kaggle corpus (`loader`: as for `KaggleChordsSource`).
 

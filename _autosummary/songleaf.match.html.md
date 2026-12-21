@@ -131,7 +131,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### songleaf.match.lyric_snippet(text, query, , width=90)
+### songleaf.match.lyric_snippet(text, query, `*`, width=90)
 
 The line of `text` holding the most words of `query` (whole words), with their spans.
 

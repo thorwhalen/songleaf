@@ -46,7 +46,7 @@ lines.
 
 The namespaced directive carrying `timing="before"` chords; apps that don’t know it skip it.
 
-### songleaf.chordpro.parse_chordpro(raw, , meta=None, provenance=None)
+### songleaf.chordpro.parse_chordpro(raw, `*`, meta=None, provenance=None)
 
 Parse ChordPro text into a `Song`.
 

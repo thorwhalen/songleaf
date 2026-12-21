@@ -33,7 +33,7 @@ root is never overridden by S3):
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
-### songleaf.datasets.dataset_path(key, , location=None)
+### songleaf.datasets.dataset_path(key, `*`, location=None)
 
 The path of a real file for the dataset `key` (relative path), cached if remote.
 
@@ -45,7 +45,7 @@ on S3 is fetched again.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### songleaf.datasets.datasets_store(, location=None, readonly=True)
+### songleaf.datasets.datasets_store(`*`, location=None, readonly=True)
 
 The `datasets` kind as a `MutableMapping[str, bytes]` keyed by relative path.
 

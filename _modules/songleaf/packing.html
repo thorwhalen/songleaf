@@ -271,6 +271,7 @@
 <span class="sd">unit wider than the row gets a row of its own.</span>
 
 <span class="sd">- :func:`pack_greedy` puts as many units on each row as fit (the v1 packing).</span>
+<span class="sd">- :func:`pack_lines` gives every unit a row of its own.</span>
 <span class="sd">- :func:`pack_structured` finds the packing of least total cost: every row costs</span>
 <span class="sd">  ``row_cost``, and every break between rows costs what breaking the lyric there</span>
 <span class="sd">  costs (``break_costs``, usually from :func:`line_break_costs`): nothing</span>
@@ -322,6 +323,20 @@
     <span class="k">if</span> <span class="n">widths</span><span class="p">:</span>
         <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">start</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">widths</span><span class="p">)))</span>
     <span class="k">return</span> <span class="n">rows</span></div>
+
+
+
+<div class="viewcode-block" id="pack_lines">
+<a class="viewcode-back" href="../../_autosummary/songleaf.packing.html#songleaf.packing.pack_lines">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pack_lines</span><span class="p">(</span>
+    <span class="n">widths</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">width</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">separator</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">break_costs</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""One unit to a row: a lyrics handout, where a line is never run on into the next."""</span>
+    <span class="k">return</span> <span class="p">[(</span><span class="n">index</span><span class="p">,</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">widths</span><span class="p">))]</span></div>
 
 
 
@@ -488,7 +503,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=926c8d10"></script>
+</div><script src="../../_static/documentation_options.js?v=3b2cf976"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

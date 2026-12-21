@@ -280,6 +280,7 @@ rows as <code class="docutils literal notranslate"><span class="pre">(start,</sp
 unit wider than the row gets a row of its own.</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="#songleaf.packing.pack_greedy" title="songleaf.packing.pack_greedy"><code class="xref py py-func docutils literal notranslate"><span class="pre">pack_greedy()</span></code></a> puts as many units on each row as fit (the v1 packing).</p></li>
+<li><p><a class="reference internal" href="#songleaf.packing.pack_lines" title="songleaf.packing.pack_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">pack_lines()</span></code></a> gives every unit a row of its own.</p></li>
 <li><p><a class="reference internal" href="#songleaf.packing.pack_structured" title="songleaf.packing.pack_structured"><code class="xref py py-func docutils literal notranslate"><span class="pre">pack_structured()</span></code></a> finds the packing of least total cost: every row costs
 <code class="docutils literal notranslate"><span class="pre">row_cost</span></code>, and every break between rows costs what breaking the lyric there
 costs (<code class="docutils literal notranslate"><span class="pre">break_costs</span></code>, usually from <a class="reference internal" href="#songleaf.packing.line_break_costs" title="songleaf.packing.line_break_costs"><code class="xref py py-func docutils literal notranslate"><span class="pre">line_break_costs()</span></code></a>): nothing
@@ -307,10 +308,13 @@ couplet split across rows, structured packing does not, on as many rows.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#songleaf.packing.pack_greedy" title="songleaf.packing.pack_greedy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pack_greedy</span></code></a>(widths, *, width, separator[, ...])</p></td>
 <td><p>As many units on each row as fit.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.packing.pack_structured" title="songleaf.packing.pack_structured"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pack_structured</span></code></a>(widths, *, width, separator)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.packing.pack_lines" title="songleaf.packing.pack_lines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pack_lines</span></code></a>(widths, *, width, separator[, ...])</p></td>
+<td><p>One unit to a row: a lyrics handout, where a line is never run on into the next.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.packing.pack_structured" title="songleaf.packing.pack_structured"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pack_structured</span></code></a>(widths, *, width, separator)</p></td>
 <td><p>The rows of least <code class="docutils literal notranslate"><span class="pre">row_cost</span> <span class="pre">*</span> <span class="pre">rows</span> <span class="pre">+</span> <span class="pre">sum(break_costs</span> <span class="pre">at</span> <span class="pre">the</span> <span class="pre">breaks)</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.packing.rhyme_key" title="songleaf.packing.rhyme_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rhyme_key</span></code></a>(line)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.packing.rhyme_key" title="songleaf.packing.rhyme_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rhyme_key</span></code></a>(line)</p></td>
 <td><p>The sound a line ends on, as letters: the last vowel group of its last word and what follows.</p></td>
 </tr>
 </tbody>
@@ -344,6 +348,17 @@ and its repeat <code class="docutils literal notranslate"><span class="pre">repe
 <dt class="sig sig-object py" id="songleaf.packing.pack_greedy">
 <span class="sig-prename descclassname"><span class="pre">songleaf.packing.</span></span><span class="sig-name descname"><span class="pre">pack_greedy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">widths</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">separator</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">break_costs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/packing.html#pack_greedy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.packing.pack_greedy" title="Link to this definition">¶</a></dt>
 <dd><p>As many units on each row as fit. <code class="docutils literal notranslate"><span class="pre">break_costs</span></code> is accepted and ignored.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>]]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="songleaf.packing.pack_lines">
+<span class="sig-prename descclassname"><span class="pre">songleaf.packing.</span></span><span class="sig-name descname"><span class="pre">pack_lines</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">widths</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">separator</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">break_costs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/packing.html#pack_lines"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.packing.pack_lines" title="Link to this definition">¶</a></dt>
+<dd><p>One unit to a row: a lyrics handout, where a line is never run on into the next.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a>]]</span></p>
@@ -438,6 +453,7 @@ as <a class="reference internal" href="#songleaf.packing.pack_greedy" title="son
 <li><a class="reference internal" href="#">songleaf.packing</a><ul>
 <li><a class="reference internal" href="#songleaf.packing.line_break_costs"><code class="docutils literal notranslate"><span class="pre">line_break_costs()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.packing.pack_greedy"><code class="docutils literal notranslate"><span class="pre">pack_greedy()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.packing.pack_lines"><code class="docutils literal notranslate"><span class="pre">pack_lines()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.packing.pack_structured"><code class="docutils literal notranslate"><span class="pre">pack_structured()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.packing.rhyme_key"><code class="docutils literal notranslate"><span class="pre">rhyme_key()</span></code></a></li>
 </ul>
@@ -451,7 +467,7 @@ as <a class="reference internal" href="#songleaf.packing.pack_greedy" title="son
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=926c8d10"></script>
+</div><script src="../_static/documentation_options.js?v=3b2cf976"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
