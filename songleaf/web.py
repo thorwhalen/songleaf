@@ -119,7 +119,11 @@ LAYOUT_CONTROLS: tuple[tuple[str, str, tuple[tuple[str, str], ...]], ...] = (
     (
         "packing",
         "Rows",
-        (("", "Fill each row"), ("packed", "Break at rhymes"), ("lines", "One line a row")),
+        (
+            ("", "Fill each row"),
+            ("packed", "Break at rhymes"),
+            ("lines", "One line a row"),
+        ),
     ),
     ("columns", "Columns", (("", "One"), ("two-column", "Two"))),
     ("shading", "Shade sections", (("", "Off"), ("shaded", "On"))),
@@ -130,7 +134,11 @@ LAYOUT_CONTROLS: tuple[tuple[str, str, tuple[tuple[str, str], ...]], ...] = (
     ),
     ("score", "Score snippet", (("", "Off"), ("score", "On"))),
     ("lyrics", "Lyrics", (("", "Shown"), ("chords-only", "Chords only"))),
-    ("stanzas", "Stanzas", (("", "Split anywhere"), ("stanzas", "Kept whole, balanced"))),
+    (
+        "stanzas",
+        "Stanzas",
+        (("", "Split anywhere"), ("stanzas", "Kept whole, balanced")),
+    ),
 )
 #: How the reader's settings map onto layout options, so a sheet starts as the song reads:
 #: ``{setting: {value: option}}`` (values as strings). Served by ``/layouts`` as ``from_reader``.

@@ -1068,7 +1068,10 @@ LAYOUT_OPTIONS: dict[str, dict] = {
     "score": {"score": True},
     "chords-only": {"lyrics": False},
     "lines": {"packing": "lines"},  # a line to a row
-    "stanzas": {"keep_stanzas": True, "balance": True},  # stanzas whole, columns balanced
+    "stanzas": {
+        "keep_stanzas": True,
+        "balance": True,
+    },  # stanzas whole, columns balanced
 }
 #: Named bundles of options: ``"handout"`` is a lyrics-only sheet (songleaf#76).
 LAYOUT_PRESETS: dict[str, str] = {"handout": "lines+two-column+stanzas+shaded"}
@@ -1192,7 +1195,10 @@ def _flow_rows(
                 tail = _stanza_tail(current)
                 rest = itertools.takewhile(lambda r: not r.gap_before, rows[k + 1 :])
                 whole = current[tail:] + [row, *rest]  # the stanza, to its end
-                if tail and _rows_height(whole, size, style) <= capacity_after + _EPSILON:
+                if (
+                    tail
+                    and _rows_height(whole, size, style) <= capacity_after + _EPSILON
+                ):
                     carry, current = current[tail:], current[:tail]
             frames.append(current)
             current, capacity = carry, capacity_after
@@ -1260,7 +1266,9 @@ def _flow(
     frames, overflow = flowed(first)
     if layout.balance and not overflow and len(frames) <= columns:
         low, high = _rows_height(rows, size, style) / columns, first
-        while high - low > _BALANCE_PRECISION * size:  # the shortest columns that still fit
+        while (
+            high - low > _BALANCE_PRECISION * size
+        ):  # the shortest columns that still fit
             middle = (low + high) / 2
             tried, over = flowed(middle)
             if len(tried) <= columns and not over:
