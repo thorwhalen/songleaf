@@ -350,9 +350,11 @@ def _mark_refrains(pieces: list[_Piece]) -> None:
     keys = [tuple(filter(None, (_words(p.text) for p in ps))) for ps in paragraphs]
     times = Counter(keys)
     sung_again = [len(key) >= _MIN_REFRAIN_LINES and times[key] > 1 for key in keys]
-    # Intros, tags and other one-line paragraphs do not count against "everything repeats"
-    if all(again for key, again in zip(keys, sung_again) if len(key) >= _MIN_REFRAIN_LINES):
-        return  # nothing to set it apart from
+    # An intro or a tag line does not set two repeating stanzas apart from anything
+    stanzas = {k: n for k, n in times.items() if len(k) >= _MIN_REFRAIN_LINES}
+    all_stanzas_repeat = len(stanzas) > 1 and min(stanzas.values()) > 1
+    if all(sung_again) or all_stanzas_repeat:  # nothing to set a chorus apart from
+        return
     for again, paragraph in zip(sung_again, paragraphs):
         if again:
             for piece in paragraph:
@@ -1315,7 +1317,10 @@ def _flow(
 
     frames, overflow = flowed(first)
     if layout.balance and not overflow and len(frames) <= columns:
-        low = _rows_height(rows, size, style) / columns
+        # Gaps at column breaks are not drawn, so a column can be under total/columns
+        gap = max((row.gap_before for row in rows), default=0) + style.row_gap * size
+        low = (_rows_height(rows, size, style) - (columns - 1) * gap) / columns
+        low -= _EPSILON
         if not layout.keep_stanzas:
             cuts = len(rows)
         elif any(row.stanza_start for row in rows[1:]):

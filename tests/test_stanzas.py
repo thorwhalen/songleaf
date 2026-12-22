@@ -96,14 +96,16 @@ def _handout_flows(song, size, *, columns=2):
     ]
 
 
-def _filled(flow):
-    return sum(1 for frame in flow.frames if frame)
+@pytest.mark.parametrize("n", [2, 4, 6, 12, 20])
+def test_a_one_stanza_song_is_split_evenly_over_the_columns(n):
+    song = _song("\n".join(f"word {i}" for i in range(n)))
+    _, balanced = _handout_flows(song, 14)
+    assert [len(f) for f in balanced.frames if f] == [n // 2, n // 2]
 
 
-def test_a_one_stanza_song_is_split_over_the_columns():
-    song = _song("\n".join(f"word {i}" for i in range(12)))
-    plain, balanced = _handout_flows(song, 14)
-    assert (_filled(plain), _filled(balanced)) == (1, 2)
+def test_short_verses_do_not_hide_a_repeated_chorus():
+    text = "v one\n\nsing la\nsing lo\n\nv two\n\nsing la\nsing lo"
+    assert [p.refrain for p in _pieces(_song(text))] == [False, True, True, False, True, True]
 
 
 @pytest.mark.parametrize(
@@ -129,7 +131,7 @@ def _fitting_heights(rows, size, style, cuts):
     """Heights, on a fine grid, at which the rows flow into three columns."""
     total = _rows_height(rows, size, style)
     for step in range(int(total * 4)):
-        height = total / 3 + step / 4
+        height = total / 6 + step / 4
         if height >= total:
             return
         tried, over = _flow_rows(
