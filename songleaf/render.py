@@ -62,6 +62,7 @@ import os
 import re
 import unicodedata
 import warnings
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import lru_cache, partial
@@ -81,6 +82,9 @@ from songleaf.packing import (
 DFLT_MARGIN = 14.0
 _EPSILON = 1e-6
 _BALANCE_PRECISION = 0.05  # how closely columns are balanced, in lyric sizes
+_MIN_REFRAIN_LINES = 2  # a paragraph this long sung twice is an unlabelled chorus
+_CODA_STANZA_ROWS = 2  # trailing stanzas this short are fragments of a coda,
+_CODA_MAX_ROWS = 6  # kept together while they add up to no more than this
 _MAX_LABEL_CHARS = 16
 #: After the bisection, sizes up to this many points larger are tried as well,
 #: since packing lines into rows makes "fits" not quite monotonic in the size.
@@ -260,6 +264,7 @@ class _Piece:
     line: int = 0  # the song line it comes from: the parts of a wrapped line share it
     section: str = ""  # the label of the section it is in
     repeat: bool = False  # the same words were on an earlier line of the song
+    refrain: bool = False  # in a whole paragraph the song sings more than once
 
 
 @dataclass(frozen=True)
@@ -284,6 +289,7 @@ class _Row:
     figure: tuple | None = (
         None  # (ScoreSnippet, staff space): a snippet row has no items
     )
+    stanza_start: bool = False  # a column may start here without splitting a stanza
 
 
 def _words(text: str) -> str:
@@ -330,7 +336,27 @@ def _pieces(song: Song) -> list[_Piece]:
         )
         sung.add(words)
         new_paragraph = False
+    if not sections:
+        _mark_refrains(pieces)
     return pieces
+
+
+def _mark_refrains(pieces: list[_Piece]) -> None:
+    """In a song with no section labels, a paragraph sung more than once is its chorus."""
+    paragraphs: list[list[_Piece]] = []
+    for piece in pieces:
+        if piece.new_paragraph or not paragraphs:
+            paragraphs.append([])
+        paragraphs[-1].append(piece)
+    keys = [tuple(filter(None, (_words(p.text) for p in ps))) for ps in paragraphs]
+    times = Counter(keys)
+    sung_again = [len(key) >= _MIN_REFRAIN_LINES and times[key] > 1 for key in keys]
+    if all(sung_again):  # nothing to set it apart from
+        return
+    for again, paragraph in zip(sung_again, paragraphs):
+        if again:
+            for piece in paragraph:
+                piece.refrain = True
 
 
 #: A section marker that is only a structure word (``Verse 2``, ``Chorus x2``), never lyric text.
@@ -428,7 +454,7 @@ class _Paint:
     def shade(self, piece: _Piece) -> str:
         if not self.shading:
             return ""
-        family = section_family(piece.section)
+        family = "chorus" if piece.refrain else section_family(piece.section)
         return {
             "chorus": self.style.chorus_shade,
             "bridge": self.style.bridge_shade,
@@ -927,14 +953,32 @@ def _layout(
             new = start == 0 and run[0].new_paragraph
             gap = style.paragraph_gap * size if rows and new else 0.0
             if pending and run[stop - 1].line >= pending[1]:
-                rows.append(_snippet_row(pending[0], size, width, style, bool(rows)))
+                figure = _snippet_row(pending[0], size, width, style, bool(rows))
+                figure.stanza_start, new = new, False  # the stanza starts at the score
+                rows.append(figure)
                 pending, gap = None, 0.0
-            rows.append(
-                _row(run[start:stop], size, style, gap, chords=chords, paint=paint)
-            )
+            row = _row(run[start:stop], size, style, gap, chords=chords, paint=paint)
+            row.stanza_start = new
+            rows.append(row)
     if pending:  # its line is past the last row: at the end
-        rows.append(_snippet_row(pending[0], size, width, style, bool(rows)))
+        figure = _snippet_row(pending[0], size, width, style, bool(rows))
+        figure.stanza_start = True
+        rows.append(figure)
+    _join_coda(rows)
     return rows
+
+
+def _join_coda(rows: list[_Row]) -> None:
+    """A trailing run of very short stanzas (a coda in fragments) is kept as one."""
+    starts = [i for i, row in enumerate(rows) if row.stanza_start]
+    first, end = len(starts), len(rows)
+    while first and end - starts[first - 1] <= _CODA_STANZA_ROWS:
+        first, end = first - 1, starts[first - 1]
+    coda = starts[first:]
+    # a song made of short stanzas all through has no coda: joining it would split anywhere
+    if first and len(coda) > 1 and len(rows) - coda[0] <= _CODA_MAX_ROWS:
+        for i in coda[1:]:
+            rows[i].stanza_start = False
 
 
 def _snippet_row(
@@ -946,8 +990,7 @@ def _snippet_row(
 
 
 def _height(rows: list[_Row], size: float, style: DenseStyle) -> float:
-    gaps = style.row_gap * size * max(len(rows) - 1, 0)
-    return sum(row.gap_before + row.top + row.bottom for row in rows) + gaps
+    return _rows_height(rows, size, style) + (rows[0].gap_before if rows else 0.0)
 
 
 def _page_dimensions(page_size) -> tuple[float, float]:
@@ -1153,7 +1196,14 @@ class _Flow:
 
 def _stanza_tail(current: list) -> int:
     """Where the last stanza of a frame's rows starts, or 0 when it is the whole frame."""
-    return next((i for i in range(len(current) - 1, 0, -1) if current[i].gap_before), 0)
+    return next(
+        (i for i in range(len(current) - 1, 0, -1) if current[i].stanza_start), 0
+    )
+
+
+def _cuts(frames: list) -> int:
+    """How many frames start in the middle of a stanza."""
+    return sum(1 for frame in frames[1:] if frame and not frame[0].stanza_start)
 
 
 def _rows_height(rows: list, size: float, style: DenseStyle) -> float:
@@ -1191,9 +1241,9 @@ def _flow_rows(
         if current and used + keep > capacity + _EPSILON:
             capacity_after = next(capacities)
             carry = []
-            if keep_stanzas and not row.gap_before:  # the break would split a stanza
+            if keep_stanzas and not row.stanza_start:  # the break would split a stanza
                 tail = _stanza_tail(current)
-                rest = itertools.takewhile(lambda r: not r.gap_before, rows[k + 1 :])
+                rest = itertools.takewhile(lambda r: not r.stanza_start, rows[k + 1 :])
                 whole = current[tail:] + [row, *rest]  # the stanza, to its end
                 if (
                     tail
@@ -1266,12 +1316,14 @@ def _flow(
     frames, overflow = flowed(first)
     if layout.balance and not overflow and len(frames) <= columns:
         low, high = _rows_height(rows, size, style) / columns, first
+        cuts = _cuts(frames) if layout.keep_stanzas else len(rows)
         while (
             high - low > _BALANCE_PRECISION * size
         ):  # the shortest columns that still fit
             middle = (low + high) / 2
             tried, over = flowed(middle)
-            if len(tried) <= columns and not over:
+            # even columns are not worth a stanza cut that was not needed before
+            if len(tried) <= columns and not over and _cuts(tried) <= cuts:
                 frames, high = tried, middle
             else:
                 low = middle
@@ -1339,6 +1391,8 @@ def fit_font_size(
     diagram_chords = _diagram_chords(song, layout)
     snippet = _snippet(song, layout, snippets)
 
+    unbalanced = replace(layout, balance=False)
+
     def fits(size):
         flow = _flow(
             pieces,
@@ -1346,7 +1400,7 @@ def fit_font_size(
             size,
             width=width,
             height=height,
-            layout=layout,
+            layout=unbalanced,  # balancing never changes whether it fits
             paint=paint,
             diagram_chords=diagram_chords,
             snippet=snippet,
