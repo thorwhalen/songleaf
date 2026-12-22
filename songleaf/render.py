@@ -1324,7 +1324,9 @@ def _flow(
         if not layout.keep_stanzas:
             cuts = len(rows)
         elif any(row.stanza_start for row in rows[1:]):
-            cuts = _cuts(frames)  # even columns are not worth a stanza cut not needed before
+            cuts = _cuts(
+                frames
+            )  # even columns are not worth a stanza cut not needed before
         else:  # one stanza: splitting it beats leaving columns empty
             cuts = columns - 1
         # The flow only changes at the height of a run of rows, and a taller column can
