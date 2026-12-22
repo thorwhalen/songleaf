@@ -139,3 +139,9 @@ def _fitting_heights(rows, size, style, cuts):
         )
         if len(tried) <= 3 and not over and _cuts(tried) <= cuts:
             yield max(_rows_height(f, size, style) for f in tried)
+
+
+@pytest.mark.parametrize("intro", ["C  G  Am  F", "Am   F"])
+def test_a_wordless_intro_does_not_make_one_repeated_stanza_a_chorus(intro):
+    pieces = _pieces(_song(intro + "\n\nla one\nla two\n\nla one\nla two"))
+    assert not any(p.refrain for p in pieces)
