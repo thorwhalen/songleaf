@@ -31,7 +31,7 @@
 - [songleaf.ultimate_guitar](_autosummary/songleaf.ultimate_guitar.html.md): Ultimate Guitar: community chord charts the reader opened themselves (songleaf#28).
 - [songleaf.viewed](_autosummary/songleaf.viewed.html.md): Each viewer’s Viewed list: the songs they opened, the most recent first.
 - [For AI agents](ai-agents.html.md): songleaf ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 04:56 UTC from commit 478a2ae on branch main, for songlea...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 19:17 UTC from commit 9891ffd on branch main, for songlea...
 
 ## Optional
 
