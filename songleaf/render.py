@@ -350,8 +350,11 @@ def _mark_refrains(pieces: list[_Piece]) -> None:
         paragraphs[-1].append(piece)
     keys = [tuple(filter(None, (_words(p.text) for p in ps))) for ps in paragraphs]
     times = Counter(keys)
-    for key, paragraph in zip(keys, paragraphs):
-        if len(key) >= _MIN_REFRAIN_LINES and times[key] > 1:
+    sung_again = [len(key) >= _MIN_REFRAIN_LINES and times[key] > 1 for key in keys]
+    if all(sung_again):  # nothing to set it apart from
+        return
+    for again, paragraph in zip(sung_again, paragraphs):
+        if again:
             for piece in paragraph:
                 piece.refrain = True
 
@@ -1198,6 +1201,11 @@ def _stanza_tail(current: list) -> int:
     )
 
 
+def _cuts(frames: list) -> int:
+    """How many frames start in the middle of a stanza."""
+    return sum(1 for frame in frames[1:] if frame and not frame[0].stanza_start)
+
+
 def _rows_height(rows: list, size: float, style: DenseStyle) -> float:
     """The height a frame needs for ``rows`` (the first row's gap is not drawn)."""
     return sum(
@@ -1308,12 +1316,14 @@ def _flow(
     frames, overflow = flowed(first)
     if layout.balance and not overflow and len(frames) <= columns:
         low, high = _rows_height(rows, size, style) / columns, first
+        cuts = _cuts(frames) if layout.keep_stanzas else len(rows)
         while (
             high - low > _BALANCE_PRECISION * size
         ):  # the shortest columns that still fit
             middle = (low + high) / 2
             tried, over = flowed(middle)
-            if len(tried) <= columns and not over:
+            # even columns are not worth a stanza cut that was not needed before
+            if len(tried) <= columns and not over and _cuts(tried) <= cuts:
                 frames, high = tried, middle
             else:
                 low = middle

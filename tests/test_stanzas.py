@@ -1,7 +1,21 @@
 """Stanzas kept whole: codas in fragments, score snippets, unlabelled choruses."""
 
+from dataclasses import replace
+
+import pytest
+
 from songleaf.importers import import_song
-from songleaf.render import DenseStyle, _join_coda, _layout, _pieces, _Row
+from songleaf.render import (
+    DenseStyle,
+    _as_layout,
+    _cuts,
+    _flow,
+    _join_coda,
+    _layout,
+    _paint,
+    _pieces,
+    _Row,
+)
 
 STYLE = DenseStyle()
 
@@ -43,3 +57,22 @@ def test_an_unlabelled_chorus_is_marked_the_first_time_too():
 def test_a_labelled_song_keeps_its_labels():
     pieces = _pieces(_song("[Verse]\nsing la\nsing lo\n\nsing la\nsing lo"))
     assert not any(p.refrain for p in pieces)
+
+
+def test_a_song_that_is_all_repeats_has_no_chorus_to_set_apart():
+    pieces = _pieces(_song("a one\na two\n\nb one\nb two\n\na one\na two\n\nb one\nb two"))
+    assert not any(p.refrain for p in pieces)
+
+
+@pytest.mark.parametrize("sizes", [(3, 2, 1, 2), (4, 2, 2, 1), (5, 1, 2, 2)])
+def test_balancing_columns_does_not_cut_a_stanza_that_fitted(sizes):
+    song = _song("\n\n".join("\n".join(f"w{i} x{j}" for j in range(n)) for i, n in enumerate(sizes)))
+    layout = _as_layout("handout", None)
+    pieces, paint = _pieces(song), _paint(song, layout.style, layout.shading)
+    for size in (14, 18, 40):
+        flows = [
+            _flow(pieces, "t", size, width=500, height=750, layout=each, paint=paint)
+            for each in (replace(layout, balance=False), layout)
+        ]
+        plain, balanced = (_cuts(flow.frames) for flow in flows)
+        assert balanced <= plain, size
