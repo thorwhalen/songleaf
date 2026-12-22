@@ -57,6 +57,7 @@ from __future__ import annotations
 
 import inspect
 import itertools
+from bisect import bisect_left
 import math
 import os
 import re
@@ -353,7 +354,9 @@ def _mark_refrains(pieces: list[_Piece]) -> None:
     # An intro or a tag line does not set two repeating stanzas apart from anything
     stanzas = {k: n for k, n in times.items() if len(k) >= _MIN_REFRAIN_LINES}
     all_stanzas_repeat = len(stanzas) > 1 and min(stanzas.values()) > 1
-    if all(sung_again) or all_stanzas_repeat:  # nothing to set a chorus apart from
+    # A paragraph without words (a chords-only intro) is not set apart by anything either
+    all_sung_again = all(again for again, key in zip(sung_again, keys) if key)
+    if all_sung_again or all_stanzas_repeat:  # nothing to set a chorus apart from
         return
     for again, paragraph in zip(sung_again, paragraphs):
         if again:
@@ -1216,6 +1219,30 @@ def _rows_height(rows: list, size: float, style: DenseStyle) -> float:
     )
 
 
+def _run_heights(rows: list, size: float, style: DenseStyle, *, low, high) -> list:
+    """The heights of the runs of consecutive ``rows`` within ``[low, high)``, ascending.
+
+    Running totals give each run in one subtraction; heights equal but for rounding
+    are kept once.
+    """
+    gap = style.row_gap * size
+    totals = [0.0]  # every row with its gap, which the first row of a run does not draw
+    for row in rows:
+        totals.append(totals[-1] + row.top + row.bottom + row.gap_before + gap)
+    heights = []
+    for i, row in enumerate(rows):
+        start = totals[i] + row.gap_before + gap
+        first = bisect_left(totals, start + low, lo=i + 1)
+        last = bisect_left(totals, start + high, lo=first)
+        heights.extend(total - start for total in totals[first:last])
+    kept: list = []
+    for height in sorted(heights):
+        height += _EPSILON / 2  # so rounding cannot leave the run a hair too tall
+        if (not kept or height - kept[-1] > _EPSILON) and height < high:
+            kept.append(height)
+    return kept
+
+
 def _flow_rows(
     rows, size: float, style: DenseStyle, capacities, *, keep_stanzas: bool = False
 ) -> tuple[list, bool]:
@@ -1331,14 +1358,16 @@ def _flow(
             cuts = columns - 1
         # The flow only changes at the height of a run of rows, and a taller column can
         # cut a stanza that a shorter one did not: try each such height, shortest first.
-        heights = {
-            _rows_height(rows[i:j], size, style)
-            for i in range(len(rows))
-            for j in range(i + 1, len(rows) + 1)
-        }
-        for height_tried in sorted(h for h in heights if low <= h < first):
+        heights = _run_heights(rows, size, style, low=low, high=first)
+        for height_tried in heights:
             tried, over = flowed(height_tried)
-            if len(tried) <= columns and not over and _cuts(tried) <= cuts:
+            if (
+                len(tried) <= columns
+                and not over
+                and _cuts(tried) <= cuts
+                # a column too low for a snippet and its line would end on the snippet
+                and not any(frame and frame[-1].figure for frame in tried[:-1])
+            ):
                 frames = tried
                 break
     return _Flow(head, frames, overflow, column_width, block, strip)
