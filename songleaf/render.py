@@ -81,7 +81,6 @@ from songleaf.packing import (
 #: Page margin in points (5 mm), about the least a printer leaves blank anyway.
 DFLT_MARGIN = 14.0
 _EPSILON = 1e-6
-_BALANCE_PRECISION = 0.05  # how closely columns are balanced, in lyric sizes
 _MIN_REFRAIN_LINES = 2  # a paragraph this long sung twice is an unlabelled chorus
 _CODA_STANZA_ROWS = 2  # trailing stanzas this short are fragments of a coda,
 _CODA_MAX_ROWS = 6  # kept together while they add up to no more than this
@@ -351,8 +350,9 @@ def _mark_refrains(pieces: list[_Piece]) -> None:
     keys = [tuple(filter(None, (_words(p.text) for p in ps))) for ps in paragraphs]
     times = Counter(keys)
     sung_again = [len(key) >= _MIN_REFRAIN_LINES and times[key] > 1 for key in keys]
-    if all(sung_again):  # nothing to set it apart from
-        return
+    # Intros, tags and other one-line paragraphs do not count against "everything repeats"
+    if all(again for key, again in zip(keys, sung_again) if len(key) >= _MIN_REFRAIN_LINES):
+        return  # nothing to set it apart from
     for again, paragraph in zip(sung_again, paragraphs):
         if again:
             for piece in paragraph:
@@ -1315,18 +1315,25 @@ def _flow(
 
     frames, overflow = flowed(first)
     if layout.balance and not overflow and len(frames) <= columns:
-        low, high = _rows_height(rows, size, style) / columns, first
-        cuts = _cuts(frames) if layout.keep_stanzas else len(rows)
-        while (
-            high - low > _BALANCE_PRECISION * size
-        ):  # the shortest columns that still fit
-            middle = (low + high) / 2
-            tried, over = flowed(middle)
-            # even columns are not worth a stanza cut that was not needed before
+        low = _rows_height(rows, size, style) / columns
+        if not layout.keep_stanzas:
+            cuts = len(rows)
+        elif any(row.stanza_start for row in rows[1:]):
+            cuts = _cuts(frames)  # even columns are not worth a stanza cut not needed before
+        else:  # one stanza: splitting it beats leaving columns empty
+            cuts = columns - 1
+        # The flow only changes at the height of a run of rows, and a taller column can
+        # cut a stanza that a shorter one did not: try each such height, shortest first.
+        heights = {
+            _rows_height(rows[i:j], size, style)
+            for i in range(len(rows))
+            for j in range(i + 1, len(rows) + 1)
+        }
+        for height_tried in sorted(h for h in heights if low <= h < first):
+            tried, over = flowed(height_tried)
             if len(tried) <= columns and not over and _cuts(tried) <= cuts:
-                frames, high = tried, middle
-            else:
-                low = middle
+                frames = tried
+                break
     return _Flow(head, frames, overflow, column_width, block, strip)
 
 

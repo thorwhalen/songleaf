@@ -10,11 +10,13 @@ from songleaf.render import (
     _as_layout,
     _cuts,
     _flow,
+    _flow_rows,
     _join_coda,
     _layout,
     _paint,
     _pieces,
     _Row,
+    _rows_height,
 )
 
 STYLE = DenseStyle()
@@ -76,3 +78,62 @@ def test_balancing_columns_does_not_cut_a_stanza_that_fitted(sizes):
         ]
         plain, balanced = (_cuts(flow.frames) for flow in flows)
         assert balanced <= plain, size
+
+
+def test_a_one_line_tag_does_not_make_an_all_repeating_song_a_chorus():
+    body = "a one\na two\n\nb one\nb two\n\na one\na two\n\nb one\nb two"
+    pieces = _pieces(_song(body + "\n\nthe end"))
+    assert not any(p.refrain for p in pieces)
+
+
+def _handout_flows(song, size, *, columns=2):
+    layout = _as_layout("handout", None)
+    layout = replace(layout, columns=columns)
+    pieces, paint = _pieces(song), _paint(song, layout.style, layout.shading)
+    return [
+        _flow(pieces, "t", size, width=500, height=750, layout=each, paint=paint)
+        for each in (replace(layout, balance=False), layout)
+    ]
+
+
+def _filled(flow):
+    return sum(1 for frame in flow.frames if frame)
+
+
+def test_a_one_stanza_song_is_split_over_the_columns():
+    song = _song("\n".join(f"word {i}" for i in range(12)))
+    plain, balanced = _handout_flows(song, 14)
+    assert (_filled(plain), _filled(balanced)) == (1, 2)
+
+
+@pytest.mark.parametrize(
+    "sizes", [(6, 2, 2, 5, 3), (3, 5, 2, 4, 6, 1), (2, 7, 3, 3, 4), (8, 2, 3, 2, 5, 2)]
+)
+def test_three_columns_are_as_short_as_any_height_allows(sizes):
+    song = _song("\n\n".join("\n".join(f"w{i} x{j}" for j in range(n)) for i, n in enumerate(sizes)))
+    for size in (14, 18, 24):
+        plain, balanced = _handout_flows(song, size, columns=3)
+        if plain.overflow or len(plain.frames) > 3:
+            continue
+        rows = [row for frame in plain.frames for row in frame]
+        style = _as_layout("handout", None).style
+        tallest = max(_rows_height(f, size, style) for f in balanced.frames if f)
+        shorter = [
+            h for h in _fitting_heights(rows, size, style, _cuts(plain.frames))
+            if h < tallest - 1e-6
+        ]
+        assert not shorter, (size, tallest, shorter[0])
+
+
+def _fitting_heights(rows, size, style, cuts):
+    """Heights, on a fine grid, at which the rows flow into three columns."""
+    total = _rows_height(rows, size, style)
+    for step in range(int(total * 4)):
+        height = total / 3 + step / 4
+        if height >= total:
+            return
+        tried, over = _flow_rows(
+            rows, size, style, iter(lambda: height, None), keep_stanzas=True
+        )
+        if len(tried) <= 3 and not over and _cuts(tried) <= cuts:
+            yield max(_rows_height(f, size, style) for f in tried)
