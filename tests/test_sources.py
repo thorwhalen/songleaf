@@ -120,6 +120,16 @@ def test_a_kind_the_kept_source_was_not_given_is_not_read():
         get_song("paste:1", sources=[kept])
 
 
+def test_a_later_source_is_asked_when_the_first_does_not_hold_the_key():
+    from songleaf import tools
+    from songleaf.online import StoredWebSource
+
+    song = parse_chords_over_lyrics("G\nla", meta={"title": "Lantern"})
+    sources = [StoredWebSource({}), StoredWebSource({"paste:1": song})]
+    assert get_song("paste:1", sources=sources) == song
+    assert tools.song("paste:1", sources=sources, store={})["title"] == "Lantern"
+
+
 def test_a_local_folder_id_never_leaves_the_folder(tmp_path):
     from songleaf.sources import LocalFolderSource, SongNotFound
 

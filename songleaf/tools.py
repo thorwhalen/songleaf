@@ -820,14 +820,21 @@ def _is_stored(store, key: str) -> bool:
 
 
 def _key_named_by(query: str, *, store, sources) -> str | None:
-    """``query`` itself when it names a song: a stored key, or ``<source>:<id>`` of a known source."""
+    """``query`` itself when it names a song: a stored key, ``<source>:<id>`` of a known
+    source, or a whole key one of the sources holds."""
     if _is_stored(store, query):
         return query
     name, sep, song_id = query.partition(":")
     known = _sources.default_sources() if sources is None else sources
-    if sep and song_id and any(source.name == name for source in known):
+    if not (sep and song_id):
+        return None
+    if any(source.name == name for source in known):
         return query
-    return None
+    try:
+        _sources.get_song(query, sources=known)
+    except _sources.SongNotFound:
+        return None
+    return query
 
 
 def _file_name(song, key: str, layout: str = "") -> str:
