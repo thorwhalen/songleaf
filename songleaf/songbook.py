@@ -12,7 +12,7 @@ import io
 from collections.abc import Callable, Sequence
 
 from songleaf.model import Song
-from songleaf.render import make_renderer
+from songleaf.render import DenseStyle, make_renderer, usable_font
 
 DFLT_TOC_TITLE = "Songbook"
 DFLT_FOOTER_SIZE = 8.0
@@ -111,11 +111,25 @@ def _toc_pdf(title: str, rows: list[dict], *, page_size, size: float):
 
     buffer, canvas, (width, height) = _canvas(page_size)
     margin, lead = DFLT_TOC_MARGIN, size * 1.6
+    # the fonts of the sheets, so a title is drawn alike on both
+    font = usable_font(DenseStyle.lyric_font)
+    title_font = usable_font(DenseStyle.label_font)
+    title_size = size * 1.8
+    title_width = canvas.stringWidth(title, title_font, title_size)
+    fitting = title_size * (width - 2 * margin) / max(title_width, 1)
+    title_size = min(title_size, max(size, fitting))  # not smaller than the rows
+
+    def cut(text, font, size, room):
+        while len(text) > 1 and canvas.stringWidth(text, font, size) > room:
+            text = text.rstrip("…")[:-1] + "…"
+        return text
+
+    title = cut(title, title_font, title_size, width - 2 * margin + 0.01)
 
     def heading():
-        canvas.setFont("Helvetica-Bold", size * 1.8)
+        canvas.setFont(title_font, title_size)
         canvas.drawString(margin, height - margin, title)
-        canvas.setFont("Helvetica", size)
+        canvas.setFont(font, size)
         return height - margin - size * 3
 
     y = heading()
@@ -125,10 +139,8 @@ def _toc_pdf(title: str, rows: list[dict], *, page_size, size: float):
             y = heading()
         label = " - ".join(filter(None, (row["title"], row["artist"]))) or row["key"]
         number = str(row["page"])
-        room = width - 2 * margin - canvas.stringWidth(number, "Helvetica", size) - 12
-        while label and canvas.stringWidth(label, "Helvetica", size) > room:
-            label = label.rstrip("…")[:-1] + "…"
-        canvas.drawString(margin, y, label)
+        room = width - 2 * margin - canvas.stringWidth(number, font, size) - 12
+        canvas.drawString(margin, y, cut(label, font, size, room))
         canvas.drawRightString(width - margin, y, number)
         y -= lead
     canvas.showPage()

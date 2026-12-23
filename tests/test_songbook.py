@@ -80,3 +80,73 @@ def test_the_web_route_serves_the_book(memory_source, tmp_path, monkeypatch):
         client.get("/songbook.pdf", params={"group": "Setlist", "layout": "zz"}).status_code
         == 400
     )
+
+
+@pytest.mark.parametrize("title", ["Kağıt Gemiler", "Χάρτινες Βάρκες", "Бумажные лодки"])
+def test_the_contents_are_drawn_in_the_script_of_the_titles(title, chart):
+    from songleaf.parse import parse_chords_over_lyrics
+    from songleaf.songbook import render_songbook
+
+    song = parse_chords_over_lyrics(chart, meta={"title": title, "artist": "Şirin Ğ"})
+    out = io.BytesIO()
+    render_songbook([("memory:1", song)], out, title=f"{title} ♪")
+    contents = PdfReader(out).pages[0].extract_text()
+    assert f"{title} - Şirin Ğ" in contents and f"{title} ♪" in contents
+
+
+def test_a_title_too_long_for_its_line_is_cut_before_the_page_number(chart):
+    from songleaf.parse import parse_chords_over_lyrics
+    from songleaf.songbook import render_songbook
+
+    song = parse_chords_over_lyrics(chart, meta={"title": "Бумага " * 40})
+    out = io.BytesIO()
+    render_songbook([("memory:1", song)], out)
+    placed = []
+    PdfReader(out).pages[0].extract_text(
+        visitor_text=lambda text, cm, tm, font, size: placed.append((text.strip(), tm[4]))
+    )
+    from songleaf.render import usable_font
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    [(label, left)] = [p for p in placed if p[0].startswith("Бумага")]
+    [(_, number_at)] = [p for p in placed if p[0] == "2"]
+    assert label.endswith("…")
+    assert left + stringWidth(label, usable_font("DejaVuSans"), 12) < number_at
+
+
+@pytest.mark.parametrize("title", ["Songbook", "Songs for the summer festival, second evening"])
+def test_the_heading_of_the_contents_fits_the_page(chart, title):
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    from songleaf.parse import parse_chords_over_lyrics
+    from songleaf.render import usable_font
+    from songleaf.songbook import DFLT_TOC_MARGIN, render_songbook
+
+    out = io.BytesIO()
+    render_songbook([("memory:1", parse_chords_over_lyrics(chart))], out, title=title)
+    page, drawn = PdfReader(out).pages[0], []
+    page.extract_text(visitor_text=lambda text, cm, tm, font, size: drawn.append((text.strip(), size)))
+    [size] = [size for text, size in drawn if text == title]
+    width = stringWidth(title, usable_font("DejaVuSans-Bold"), size)
+    assert width <= float(page.mediabox.width) - 2 * DFLT_TOC_MARGIN + 0.1
+    assert size == pytest.approx(21.6) or title != "Songbook"
+
+
+def test_a_heading_too_long_for_a_line_is_cut_at_the_size_of_the_rows(chart):
+    from songleaf.parse import parse_chords_over_lyrics
+    from songleaf.songbook import DFLT_TOC_SIZE, render_songbook
+
+    out, drawn = io.BytesIO(), []
+    render_songbook([("memory:1", parse_chords_over_lyrics(chart))], out, title="Summer songs " * 20)
+    PdfReader(out).pages[0].extract_text(
+        visitor_text=lambda text, cm, tm, font, size: drawn.append((text.strip(), size))
+    )
+    [(heading, size)] = [d for d in drawn if d[0].startswith("Summer")]
+    assert heading.endswith("…") and size == pytest.approx(DFLT_TOC_SIZE)
+
+
+def test_a_page_too_narrow_for_a_title_ends_all_the_same(chart):
+    from songleaf.songbook import _toc_pdf
+
+    rows = [{"key": "memory:1", "title": "Paper Boats", "artist": "", "page": 2}]
+    assert len(_toc_pdf("Songbook", rows, page_size=(120, 300), size=12).pages) == 1
