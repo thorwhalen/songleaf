@@ -245,7 +245,7 @@ def transpose_key_name(
     """A key as a chart writes it, moved by ``semitones``; None if it cannot be read.
 
     Read are a tonic chord (``G``, ``F#m``) and a note with its mode (``A minor``).
-    ``flats`` spells the new key with flats or sharps; by default as that key is written.
+    ``flats`` spells the new key with flats or sharps; by default as its signature does.
 
     >>> [transpose_key_name(name, 3) for name in ("G", "F#m", "A minor", "D dorian")]
     ['Bb', 'Am', 'C minor', 'F dorian']
