@@ -174,3 +174,15 @@ def test_a_song_that_goes_while_the_search_runs_is_passed_over(chart):
     store = Going()
     tools.import_text(chart, title="Paper Boats", store=store)
     assert [hit.title for hit in StoredWebSource(store).search("paper boats")] == ["Paper Boats"]
+
+
+def test_a_sheet_that_other_code_drew_is_sent_again(store, chart, monkeypatch):
+    from songleaf import web
+
+    before = TestClient(mk_app(sources=[], store=store))
+    key = _paste(before, chart, "Paper Boats")
+    tag = before.get("/sheet.pdf", params={"key": key}).headers["etag"]
+    monkeypatch.setattr(web, "_code_digest", lambda: "another")
+    after = TestClient(mk_app(sources=[], store=store))
+    sent = after.get("/sheet.pdf", params={"key": key}, headers={"If-None-Match": tag})
+    assert sent.status_code == 200 and sent.headers["etag"] != tag

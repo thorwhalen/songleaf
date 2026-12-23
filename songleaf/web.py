@@ -80,6 +80,7 @@ import time
 from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
 from importlib.resources import files
+from pathlib import Path
 from urllib.parse import quote
 
 from starlette.requests import (
@@ -240,14 +241,10 @@ class _StoredSong:
     song: object = field(compare=False, repr=False)
 
 
-@lru_cache(maxsize=1)
-def _version() -> str:
-    from importlib.metadata import PackageNotFoundError, version
-
-    try:
-        return version("songleaf")
-    except PackageNotFoundError:  # run from its source
-        return ""
+def _code_digest() -> str:
+    """The same as long as the code of this package is: another version draws otherwise."""
+    code = sorted(Path(__file__).parent.glob("*.py"))
+    return hashlib.sha256(b"".join(path.read_bytes() for path in code)).hexdigest()
 
 
 def mk_app(
@@ -592,13 +589,15 @@ def mk_app(
         stored = _StoredSong(key, _digest(song.to_dict()), song)
         return replace(request, key=key), stored
 
+    code = _code_digest()
+
     def unless_known(http: Request, what: tuple, draw) -> Response:
         """What ``draw`` returns, or a 304 when the browser has it already.
 
         ``what`` tells what is drawn, so that a 304 needs no drawing, whichever process
         drew it (the bytes of a PDF differ each time).
         """
-        tag = f'"{_digest(_version(), *what)}"'
+        tag = f'"{_digest(code, *what)}"'
         if tag in http.headers.get("if-none-match", ""):
             return Response(status_code=304, headers={**_ASK_AGAIN, "ETag": tag})
         response = draw()
