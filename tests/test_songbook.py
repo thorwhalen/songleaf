@@ -130,3 +130,16 @@ def test_the_heading_of_the_contents_fits_the_page(chart, title):
     width = stringWidth(title, usable_font("DejaVuSans-Bold"), size)
     assert width <= float(page.mediabox.width) - 2 * DFLT_TOC_MARGIN + 0.1
     assert size == pytest.approx(21.6) or title != "Songbook"
+
+
+def test_a_heading_too_long_for_a_line_is_cut_at_the_size_of_the_rows(chart):
+    from songleaf.parse import parse_chords_over_lyrics
+    from songleaf.songbook import DFLT_TOC_SIZE, render_songbook
+
+    out, drawn = io.BytesIO(), []
+    render_songbook([("memory:1", parse_chords_over_lyrics(chart))], out, title="Summer songs " * 20)
+    PdfReader(out).pages[0].extract_text(
+        visitor_text=lambda text, cm, tm, font, size: drawn.append((text.strip(), size))
+    )
+    [(heading, size)] = [d for d in drawn if d[0].startswith("Summer")]
+    assert heading.endswith("…") and size == pytest.approx(DFLT_TOC_SIZE)

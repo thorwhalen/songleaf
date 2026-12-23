@@ -116,7 +116,15 @@ def _toc_pdf(title: str, rows: list[dict], *, page_size, size: float):
     title_font = usable_font(DenseStyle.label_font)
     title_size = size * 1.8
     title_width = canvas.stringWidth(title, title_font, title_size)
-    title_size *= min(1, (width - 2 * margin) / max(title_width, 1))
+    fitting = title_size * (width - 2 * margin) / max(title_width, 1)
+    title_size = min(title_size, max(size, fitting))  # not smaller than the rows
+
+    def cut(text, font, size, room):
+        while text and canvas.stringWidth(text, font, size) > room:
+            text = text.rstrip("…")[:-1] + "…"
+        return text
+
+    title = cut(title, title_font, title_size, width - 2 * margin + 0.01)
 
     def heading():
         canvas.setFont(title_font, title_size)
@@ -132,9 +140,7 @@ def _toc_pdf(title: str, rows: list[dict], *, page_size, size: float):
         label = " - ".join(filter(None, (row["title"], row["artist"]))) or row["key"]
         number = str(row["page"])
         room = width - 2 * margin - canvas.stringWidth(number, font, size) - 12
-        while label and canvas.stringWidth(label, font, size) > room:
-            label = label.rstrip("…")[:-1] + "…"
-        canvas.drawString(margin, y, label)
+        canvas.drawString(margin, y, cut(label, font, size, room))
         canvas.drawRightString(width - margin, y, number)
         y -= lead
     canvas.showPage()
