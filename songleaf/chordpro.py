@@ -13,7 +13,8 @@ lines.
 - ``{title}``, ``{artist}``, ``{key}``, ``{capo}``, ``{tempo}`` (and their short
   forms) become metadata.
 - ``{soc}``/``{eoc}`` (and verse, bridge, tab-less variants) and ``{c: label}``
-  comments become ``section`` annotations; a section with no lines of its own is
+  comments become ``section`` annotations. An end directive, of whatever kind, ends
+  the open section: lines after it are in none until another starts. A section with no lines of its own is
   a *marker* (``{"marker": True}``), as in :mod:`songleaf.parse`.
 - ``{x_songleaf_before: 0, 3}`` (written by :func:`songleaf.export.to_chordpro`) marks the
   chords at those positions, counted over the song's chords in text order, as sounding
@@ -34,7 +35,8 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
-from songleaf.model import Annotation, Song, chord, section
+from songleaf.model import Song
+from songleaf.parse import SongBuilder, _header
 
 _DIRECTIVE_RE = re.compile(
     r"^\s*\{\s*(?P<name>[\w-]+)\s*(?::\s*(?P<value>.*?))?\s*\}\s*$"
@@ -83,8 +85,6 @@ _RULE_RE = re.compile(r"[-=_~.\s]+")
 
 def _is_label(symbol: str) -> bool:
     """Whether a bracket's content is a section label (``Verse 1``), not a chord."""
-    from songleaf.parse import _header
-
     return _header(f"[{symbol}]") is not None
 
 
@@ -105,8 +105,6 @@ def _section_label(raw: str) -> str | None:
     >>> _section_label("[---][Verse 1]"), _section_label("[G]la"), _section_label("[x2]")
     ('Verse 1', None, None)
     """
-    from songleaf.parse import _header
-
     if _CHORD_RE.sub("", raw).strip():
         return None
     labels = [m.group(1).strip() for m in _CHORD_RE.finditer(raw)]
@@ -137,8 +135,9 @@ def _lyric_line(raw: str) -> tuple[str, list]:
             chords.append((len(text), symbol))
         last = match.end()
     text += raw[last:]
-    shift = len(text) - len(text.lstrip())
-    return text.strip(), [(max(at - shift, 0), symbol) for at, symbol in chords]
+    shift, text = len(text) - len(text.lstrip()), text.strip()
+    # a chord in the margins of the line sits at the text's edge
+    return text, [(min(max(at - shift, 0), len(text)), c) for at, c in chords]
 
 
 def parse_chordpro(
@@ -151,31 +150,9 @@ def parse_chordpro(
         meta: Metadata to start from; directives in the text override it.
         provenance: Where the text came from, stored as is.
     """
-    lines: list[tuple[str, list]] = []  # (text, [(offset, symbol)])
-    sections: list[tuple[str, int, bool]] = []  # (label, line index, marker)
-    markers: set[int] = set()
-    pending = None  # a section label, waiting for the first line of its content
+    builder = SongBuilder()
     meta = dict(meta or {})
     before: set[int] = set()  # positions among the chords, in text order
-
-    def is_blank(index):
-        text, chords = lines[index]
-        return not text and not chords and index not in markers
-
-    def add(text, chords):
-        nonlocal pending
-        if pending is not None:
-            sections.append((pending, len(lines), False))
-            pending = None
-        lines.append((text, chords))
-
-    def close_pending():
-        nonlocal pending
-        if pending is not None:
-            sections.append((pending, len(lines), True))
-            markers.add(len(lines))
-            lines.append(("", []))
-            pending = None
 
     for line in re.split(r"\r\n|\r|\n", raw):
         line = line.expandtabs(8).rstrip()
@@ -190,52 +167,17 @@ def parse_chordpro(
                     meta[key] = _meta_value(key, value)
             elif name in _ENVIRONMENTS or name in _COMMENTS:
                 if name in _ENVIRONMENTS or value:
-                    close_pending()
-                    pending = value or _ENVIRONMENTS[name]
+                    builder.open_section(value or _ENVIRONMENTS[name])
             elif name in _END_ENVIRONMENTS:
-                close_pending()
+                builder.end_section()
             elif name == BEFORE_DIRECTIVE:
                 before.update(int(n) for n in re.findall(r"\d+", value))
             continue
         if not line.strip():
-            if pending is None and lines and not is_blank(len(lines) - 1):
-                lines.append(("", []))
+            builder.add_blank()
             continue
         if (label := _section_label(line)) is not None:
-            if pending is None:  # "{soc}" then "[Chorus]": one section, not two
-                close_pending()
-            pending = label
+            builder.relabel_section(label)  # "{soc}" then "[Chorus]": one, not two
             continue
-        add(*_lyric_line(line))
-    close_pending()
-
-    while lines and is_blank(len(lines) - 1):
-        lines.pop()
-
-    starts, offset = [], 0
-    for text, _ in lines:
-        starts.append(offset)
-        offset += len(text) + 1
-    text = "\n".join(text for text, _ in lines)
-
-    placed = [
-        (starts[index] + at, symbol)
-        for index, (_, chords) in enumerate(lines)
-        for at, symbol in chords
-    ]
-    annotations: list[Annotation] = [
-        chord(at, symbol, timing="before" if n in before else "at")
-        for n, (at, symbol) in enumerate(placed)
-    ]
-    for k, (label, index, marker) in enumerate(sections):
-        start = starts[index]
-        if marker:
-            annotations.append(
-                Annotation("section", start, start, {"label": label, "marker": True})
-            )
-            continue
-        last = (sections[k + 1][1] if k + 1 < len(sections) else len(lines)) - 1
-        while last > index and is_blank(last):
-            last -= 1
-        annotations.append(section(start, starts[last] + len(lines[last][0]), label))
-    return Song(text, annotations, meta=meta, provenance=dict(provenance or {}))
+        builder.add_line(*_lyric_line(line))
+    return builder.build(meta=meta, provenance=provenance, before=before)

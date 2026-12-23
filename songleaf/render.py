@@ -322,6 +322,8 @@ def _pieces(song: Song) -> list[_Piece]:
             new_paragraph = True
             continue
         in_section = current is not None and current.start <= line.start <= current.end
+        if pieces and pieces[-1].section and not in_section:
+            new_paragraph = True  # the line before ended its section
         words = _words(line.text)
         pieces.append(
             _Piece(
@@ -408,7 +410,7 @@ def chords_only(song: Song) -> Song:
             label = _generic_label(raw, paragraphs) if raw else f"Part {paragraphs}"
             sections.append([label, len(lines), len(lines), not symbols])
         lines.append(" ".join(symbols))
-        if sections:
+        if sections and (numbered or piece.section):
             sections[-1][2] = len(lines) - 1
     offsets, at = [], 0
     for line in lines:
