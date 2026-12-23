@@ -99,7 +99,9 @@ def _botocore_errors():
 
 @pytest.mark.parametrize("why", ["no network", "no credentials", "no profile"])
 @pytest.mark.parametrize("where", ["client", "request"])
-def test_the_cache_is_used_when_the_s3_library_cannot_ask(tmp_path, monkeypatch, why, where):
+def test_the_cache_is_used_when_the_s3_library_cannot_ask(
+    tmp_path, monkeypatch, caplog, why, where
+):
     error = _botocore_errors()[why]
 
     class _Refusing(_Client):
@@ -120,4 +122,21 @@ def test_the_cache_is_used_when_the_s3_library_cannot_ask(tmp_path, monkeypatch,
         dataset_path("c/f.bin", location=loc)
     (tmp_path / "c").mkdir()
     (tmp_path / "c" / "f.bin").write_bytes(b"x")
-    assert dataset_path("c/f.bin", location=loc) == str(tmp_path / "c" / "f.bin")
+    for _ in range(2):  # said each time
+        caplog.clear()
+        assert dataset_path("c/f.bin", location=loc) == str(tmp_path / "c" / "f.bin")
+        assert "cached copy" in caplog.text and str(error) in caplog.text
+
+
+def test_a_bucket_that_is_no_name_is_an_error_also_with_a_cached_copy(tmp_path, monkeypatch):
+    exceptions = pytest.importorskip("botocore.exceptions")
+
+    class _Strict(_Client):
+        def head_object(self, **kw):
+            raise exceptions.ParamValidationError(report="Invalid bucket name")
+
+    monkeypatch.setattr(datasets, "datasets_store", lambda **kw: type("S", (), {"client": _Strict({})}))
+    monkeypatch.setenv(datasets.CACHE_DIR_ENVVAR, str(tmp_path))
+    (tmp_path / "f.bin").write_bytes(b"x")
+    with pytest.raises(exceptions.ParamValidationError):
+        dataset_path("f.bin", location=S3Location("a bucket", ""))
