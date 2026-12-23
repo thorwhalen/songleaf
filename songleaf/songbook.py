@@ -120,7 +120,7 @@ def _toc_pdf(title: str, rows: list[dict], *, page_size, size: float):
     title_size = min(title_size, max(size, fitting))  # not smaller than the rows
 
     def cut(text, font, size, room):
-        while text and canvas.stringWidth(text, font, size) > room:
+        while len(text) > 1 and canvas.stringWidth(text, font, size) > room:
             text = text.rstrip("…")[:-1] + "…"
         return text
 

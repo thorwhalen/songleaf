@@ -143,3 +143,10 @@ def test_a_heading_too_long_for_a_line_is_cut_at_the_size_of_the_rows(chart):
     )
     [(heading, size)] = [d for d in drawn if d[0].startswith("Summer")]
     assert heading.endswith("…") and size == pytest.approx(DFLT_TOC_SIZE)
+
+
+def test_a_page_too_narrow_for_a_title_ends_all_the_same(chart):
+    from songleaf.songbook import _toc_pdf
+
+    rows = [{"key": "memory:1", "title": "Paper Boats", "artist": "", "page": 2}]
+    assert len(_toc_pdf("Songbook", rows, page_size=(120, 300), size=12).pages) == 1
