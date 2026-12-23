@@ -1097,7 +1097,8 @@ class StoredWebSource:
     ):
         self._store = store
         self.kinds = frozenset(kinds)
-        self._index: dict = {}  # (store id, key) -> (title, artist, lyric words, site)
+        # (store id, key) -> (song_stamp, (title, artist, lyric words, site))
+        self._index: dict = {}
 
     @property
     def store(self) -> MutableMapping:
@@ -1115,15 +1116,17 @@ class StoredWebSource:
         return f"given:{id(self._store)}"
 
     def _entries(self) -> list[tuple[str, str, str, frozenset, str]]:
-        """``(key, title, artist, lyric words, site)`` of every kept song."""
+        """``(key, title, artist, lyric words, site)`` of every kept song, as it is now."""
         from songleaf.match import query_words
+        from songleaf.store import song_stamp
 
         store, where = self.store, self._store_id()
         keys = kept_keys(store, kinds=self.kinds)
         entries = []
         for key in keys:
-            entry = self._index.get((where, key))
-            if entry is None:
+            stamp = song_stamp(store, key)
+            known, entry = self._index.get((where, key), (None, None))
+            if entry is None or known != stamp:
                 try:
                     song = store[key]
                 except Exception as error:  # noqa: BLE001 - one bad file must not stop search
@@ -1135,7 +1138,7 @@ class StoredWebSource:
                     frozenset(query_words(song.text)),
                     song.provenance.get("site", ""),
                 )
-                self._index[(where, key)] = entry
+                self._index[(where, key)] = stamp, entry
             entries.append((key, *entry))
         live = {(where, key) for key in keys}
         for gone in [k for k in self._index if k[0] == where and k not in live]:

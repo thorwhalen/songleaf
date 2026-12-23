@@ -777,6 +777,7 @@
         });
         if (!response.ok) throw new Error(await errorText(response));
         const info = await response.json();
+        songCache.delete(info.key); // the same text again keeps its key: its title may be another
         navigate({ song: info.key, t: prefs.transposeOf(info.key) }, { state: { from: "search", title: info.title, artist: info.artist } });
       } catch (error) {
         status.textContent = `Not imported: ${error.message}`;

@@ -67,6 +67,7 @@ not import this module.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import io
 import json
@@ -157,6 +158,7 @@ _CLOCK_SLACK_SECONDS = (
     300  # an undo's ``at`` may be this far ahead of the server's clock
 )
 _PRIVATE_CACHE = {"Cache-Control": "private, max-age=300"}
+_ASK_AGAIN = {"Cache-Control": "private, no-cache"}  # kept, and asked about at each use
 _COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
 #: Allowed ranges of the numeric sheet parameters: (low, high).
 SHEET_LIMITS = {
@@ -173,7 +175,7 @@ class SheetRequest:
     """What a sheet is made from: the song, its layout and the reader's look.
 
     Empty colours and a zero ``chord_scale`` keep the layout's own. Opacities are
-    blended onto white paper. Frozen, so it is also the render cache's key.
+    blended onto white paper. Frozen, so with the song's content it is the render cache's key.
     """
 
     key: str
@@ -220,6 +222,12 @@ class SheetRequest:
             style["chord_scale"] = self.chord_scale
         layout = replace(layout, style=replace(layout.style, **style))
         return make_renderer(layout, scale=self.scale)
+
+
+def _content_digest(song, output) -> dict:
+    """A renderer that only says what the song holds, as a digest that changes with any of it."""
+    said = json.dumps(song.to_dict(), sort_keys=True).encode("utf-8")
+    return {"content": hashlib.sha256(said).hexdigest()}
 
 
 def mk_app(
@@ -517,7 +525,7 @@ def mk_app(
         return exported(key, "text", transpose)
 
     @lru_cache(maxsize=sheet_cache_size)
-    def rendered(request: SheetRequest) -> tuple[bytes, dict]:
+    def rendered(request: SheetRequest, content: str) -> tuple[bytes, dict]:
         with tempfile.TemporaryDirectory() as tmp:
             output = os.path.join(tmp, "sheet.pdf")
             result = tools.sheet(
@@ -545,44 +553,66 @@ def mk_app(
         }
         return pdf, info
 
-    def sheet_of(request: SheetRequest) -> tuple[bytes, dict]:
+    def as_stored(request: SheetRequest) -> tuple[SheetRequest, str]:
+        """The arguments of ``rendered``: the request in one spelling and with the song's own
+        key, so one cache entry, and what the song holds now, so none that is out of date."""
         try:
-            request = request.checked()  # one spelling, so one cache entry
+            request = request.checked()
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
-        return rendered(request)
+        found = tools.sheet(
+            request.key,
+            output=os.devnull,
+            renderer=_content_digest,  # draws nothing
+            web=web_search,
+            sources=sources,
+            store=store,
+        )
+        return replace(request, key=found["key"]), found["content"]
+
+    def unless_known(http: Request, body: bytes, **kwargs) -> Response:
+        """``body``, or a 304 when the browser has it: it asks each time, as a song may change."""
+        tag = f'"{hashlib.sha256(body).hexdigest()[:32]}"'
+        headers = {**kwargs.pop("headers", {}), **_ASK_AGAIN, "ETag": tag}
+        if tag in http.headers.get("if-none-match", ""):
+            return Response(status_code=304, headers=headers)
+        return Response(body, headers=headers, **kwargs)
 
     @lru_cache(maxsize=image_cache_size)  # PNGs are ~10x a PDF's size: keep fewer
-    def page_image(request: SheetRequest, page: int) -> bytes:
-        pdf, _ = rendered(request)
+    def page_image(request: SheetRequest, content: str, page: int) -> bytes:
+        pdf, _ = rendered(request, content)
         with pdfium_lock:
             return pdf_page_png(pdf, page, scale=image_scale)
 
     @app.get("/sheet")
     def sheet(request: SheetRequest = Depends()) -> dict:
-        return sheet_of(request)[1]
+        return rendered(*as_stored(request))[1]
 
     @app.get("/sheet.pdf")
-    def sheet_pdf(request: SheetRequest = Depends()):
-        pdf, info = sheet_of(request)
+    def sheet_pdf(http: Request, request: SheetRequest = Depends()):
+        pdf, info = rendered(*as_stored(request))
         disposition = f"inline; filename*=UTF-8''{quote(info['file_name'], safe='')}"
-        return Response(
+        return unless_known(
+            http,
             pdf,
             media_type="application/pdf",
-            headers={"Content-Disposition": disposition, **_PRIVATE_CACHE},
+            headers={"Content-Disposition": disposition},
         )
 
     @app.get("/sheet.png")
-    def sheet_png(request: SheetRequest = Depends(), page: int = Query(1, ge=1)):
-        _, info = sheet_of(request)
+    def sheet_png(
+        http: Request,
+        request: SheetRequest = Depends(),
+        page: int = Query(1, ge=1),
+    ):
+        request, content = as_stored(request)
+        _, info = rendered(request, content)
         if page > info["pages"]:
             raise HTTPException(
                 404, f"The sheet has {info['pages']} page(s), not {page}"
             )
-        return Response(
-            page_image(request.checked(), page),
-            media_type="image/png",
-            headers=_PRIVATE_CACHE,
+        return unless_known(
+            http, page_image(request, content, page), media_type="image/png"
         )
 
     @app.get("/songbook.pdf")
