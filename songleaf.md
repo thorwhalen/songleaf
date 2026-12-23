@@ -1,4 +1,4 @@
-> built 2026-12-23 10:07 UTC from b3a4c3b (main) · songleaf 0.0.44. Details: build_info.json
+> built 2026-12-23 10:11 UTC from 8c3b39d (main) · songleaf 0.0.46. Details: build_info.json
 
 # index.html.md
 
@@ -664,7 +664,8 @@ lines.
 - `{title}`, `{artist}`, `{key}`, `{capo}`, `{tempo}` (and their short
   forms) become metadata.
 - `{soc}`/`{eoc}` (and verse, bridge, tab-less variants) and `{c: label}`
-  comments become `section` annotations; a section with no lines of its own is
+  comments become `section` annotations. An end directive, of whatever kind, ends
+  the open section: lines after it are in none until another starts. A section with no lines of its own is
   a *marker* (`{"marker": True}`), as in [`songleaf.parse`](_autosummary/songleaf.parse.html.md#module-songleaf.parse).
 - `{x_songleaf_before: 0, 3}` (written by [`songleaf.export.to_chordpro()`](_autosummary/songleaf.export.html.md#songleaf.export.to_chordpro)) marks the
   chords at those positions, counted over the song’s chords in text order, as sounding
@@ -2790,6 +2791,77 @@ line of chord symbols, column-aligned over the lyric line it belongs to.
 | [`is_chord_token`](_autosummary/songleaf.parse.html.md#songleaf.parse.is_chord_token)(token)                          | True if `token` reads as a chord symbol (`G`, `F#m7b5`, `E7(#9)`, `C/G`).           |
 | [`parse_chords_over_lyrics`](_autosummary/songleaf.parse.html.md#songleaf.parse.parse_chords_over_lyrics)(raw, \*[, meta, ...]) | Parse chords-over-lyrics text into a `Song`.                                        |
 
+### Classes
+
+| [`SongBuilder`](_autosummary/songleaf.parse.html.md#songleaf.parse.SongBuilder)()   | Builds a `Song` from a chart read line by line: its lines, chords and sections.   |
+|------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+
+### *class* songleaf.parse.SongBuilder
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Builds a `Song` from a chart read line by line: its lines, chords and sections.
+
+Shared by the parsers of both chart notations (this module and
+[`songleaf.chordpro`](_autosummary/songleaf.chordpro.html.md#module-songleaf.chordpro)), which only decide what each line is. A section opened
+with [`open_section()`](_autosummary/songleaf.parse.html.md#songleaf.parse.SongBuilder.open_section) starts at the next line added, and runs to
+[`end_section()`](_autosummary/songleaf.parse.html.md#songleaf.parse.SongBuilder.end_section), to the next section, or to the end of the song. One with no
+lines of its own is a *marker* (“[Chorus]”: play the chorus again), on an empty line.
+
+```pycon
+>>> builder = SongBuilder()
+>>> builder.open_section("Chorus")
+>>> builder.add_line("Sing it slow", [(0, "G")])
+>>> builder.end_section()
+>>> builder.add_line("carry the names")
+>>> song = builder.build()
+>>> [song.text[a.start : a.end] for a in song.of_kind("section")]
+['Sing it slow']
+```
+
+#### add_blank()
+
+Add an empty line, unless one is there already or a section is about to start.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### add_line(text, chords=())
+
+Add a line of lyrics with its `(offset, symbol)` chords; with neither, a blank line.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### build(`*`, meta=None, provenance=None, before=())
+
+The song. `before`: positions, among its chords in text order, of the
+chords that sound ahead of their syllable (`timing="before"`).
+
+* **Return type:**
+  [`Song`](_autosummary/songleaf.model.html.md#songleaf.model.Song)
+
+#### end_section()
+
+End the open section here: the lines that follow are in none.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### open_section(label)
+
+Start a section at the next line; one still waiting for a line is a marker.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### relabel_section(label)
+
+Name the section waiting for its first line, or open one.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 ### songleaf.parse.is_chord_line(line)
 
 True if every token is a chord or chord-line filler, and at least one is a chord.
@@ -4634,20 +4706,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 10:07 UTC** from commit b3a4c3b on branch main, for **songleaf 0.0.44** (from pyproject.toml).
+This documentation was built on **2026-12-23 10:11 UTC** from commit 8c3b39d on branch main, for **songleaf 0.0.46** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.44) is behind the latest release on PyPI (0.0.45): `pip install songleaf` gives newer code than these docs describe.
+- The documented version (0.0.46) is ahead of the latest release on PyPI (0.0.45): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b3a4c3b0535a2cf977f2345cebbe344485bbc331 |
+| Commit              | 8c3b39ddbb8b4b29f301f514dd4991d632658cef |
 | Branch              | main                                     |
-| Tags at this commit | none                                     |
+| Tags at this commit | 0.0.46                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/songleaf   |
 
@@ -4656,9 +4728,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/songleaf                                                           |
-| Run          | 51305012786                                                                   |
+| Run          | 51305721770                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | b3a4c3b0535a2cf977f2345cebbe344485bbc331 (in the history of the built commit) |
+| Event commit | 940fefd6f48c1109a08f2ca24f38d4dd46649d64 (in the history of the built commit) |
 
 ## Tools
 
@@ -4683,13 +4755,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.45, newer than the documented version (0.0.44).
+Latest release: 0.0.45, older than the documented version (0.0.46).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/songleaf && cd songleaf
-git checkout b3a4c3b0535a2cf977f2345cebbe344485bbc331
+git checkout 8c3b39ddbb8b4b29f301f514dd4991d632658cef
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

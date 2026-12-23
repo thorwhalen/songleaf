@@ -312,6 +312,105 @@ section annotations; a header with no lines of its own is a <em>marker</em>
 </tbody>
 </table>
 </div>
+<p class="rubric">Classes</p>
+<div class="table-wrapper autosummary longtable docutils container">
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.parse.SongBuilder" title="songleaf.parse.SongBuilder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SongBuilder</span></code></a>()</p></td>
+<td><p>Builds a <code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code> from a chart read line by line: its lines, chords and sections.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<dl class="py class">
+<dt class="sig sig-object py" id="songleaf.parse.SongBuilder">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">songleaf.parse.</span></span><span class="sig-name descname"><span class="pre">SongBuilder</span></span><a class="reference internal" href="../_modules/songleaf/parse.html#SongBuilder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.parse.SongBuilder" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
+<p>Builds a <code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code> from a chart read line by line: its lines, chords and sections.</p>
+<p>Shared by the parsers of both chart notations (this module and
+<a class="reference internal" href="songleaf.chordpro.html#module-songleaf.chordpro" title="songleaf.chordpro"><code class="xref py py-mod docutils literal notranslate"><span class="pre">songleaf.chordpro</span></code></a>), which only decide what each line is. A section opened
+with <a class="reference internal" href="#songleaf.parse.SongBuilder.open_section" title="songleaf.parse.SongBuilder.open_section"><code class="xref py py-meth docutils literal notranslate"><span class="pre">open_section()</span></code></a> starts at the next line added, and runs to
+<a class="reference internal" href="#songleaf.parse.SongBuilder.end_section" title="songleaf.parse.SongBuilder.end_section"><code class="xref py py-meth docutils literal notranslate"><span class="pre">end_section()</span></code></a>, to the next section, or to the end of the song. One with no
+lines of its own is a <em>marker</em> (“[Chorus]”: play the chorus again), on an empty line.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">builder</span> <span class="o">=</span> <span class="n">SongBuilder</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">builder</span><span class="o">.</span><span class="n">open_section</span><span class="p">(</span><span class="s2">"Chorus"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">builder</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">"Sing it slow"</span><span class="p">,</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">"G"</span><span class="p">)])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">builder</span><span class="o">.</span><span class="n">end_section</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">builder</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">"carry the names"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">song</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">build</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">song</span><span class="o">.</span><span class="n">text</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">start</span> <span class="p">:</span> <span class="n">a</span><span class="o">.</span><span class="n">end</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">song</span><span class="o">.</span><span class="n">of_kind</span><span class="p">(</span><span class="s2">"section"</span><span class="p">)]</span>
+<span class="go">['Sing it slow']</span>
+</pre></div>
+</div>
+<dl class="py method">
+<dt class="sig sig-object py" id="songleaf.parse.SongBuilder.add_blank">
+<span class="sig-name descname"><span class="pre">add_blank</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/parse.html#SongBuilder.add_blank"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.parse.SongBuilder.add_blank" title="Link to this definition">¶</a></dt>
+<dd><p>Add an empty line, unless one is there already or a section is about to start.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="songleaf.parse.SongBuilder.add_line">
+<span class="sig-name descname"><span class="pre">add_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chords</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/parse.html#SongBuilder.add_line"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.parse.SongBuilder.add_line" title="Link to this definition">¶</a></dt>
+<dd><p>Add a line of lyrics with its <code class="docutils literal notranslate"><span class="pre">(offset,</span> <span class="pre">symbol)</span></code> chords; with neither, a blank line.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="songleaf.parse.SongBuilder.build">
+<span class="sig-name descname"><span class="pre">build</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">meta</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">provenance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">before</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/parse.html#SongBuilder.build"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.parse.SongBuilder.build" title="Link to this definition">¶</a></dt>
+<dd><p>The song. <code class="docutils literal notranslate"><span class="pre">before</span></code>: positions, among its chords in text order, of the
+chords that sound ahead of their syllable (<code class="docutils literal notranslate"><span class="pre">timing=&quot;before&quot;</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="songleaf.model.html#songleaf.model.Song" title="songleaf.model.Song"><code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="songleaf.parse.SongBuilder.end_section">
+<span class="sig-name descname"><span class="pre">end_section</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/parse.html#SongBuilder.end_section"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.parse.SongBuilder.end_section" title="Link to this definition">¶</a></dt>
+<dd><p>End the open section here: the lines that follow are in none.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="songleaf.parse.SongBuilder.open_section">
+<span class="sig-name descname"><span class="pre">open_section</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">label</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/parse.html#SongBuilder.open_section"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.parse.SongBuilder.open_section" title="Link to this definition">¶</a></dt>
+<dd><p>Start a section at the next line; one still waiting for a line is a marker.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="songleaf.parse.SongBuilder.relabel_section">
+<span class="sig-name descname"><span class="pre">relabel_section</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">label</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/parse.html#SongBuilder.relabel_section"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.parse.SongBuilder.relabel_section" title="Link to this definition">¶</a></dt>
+<dd><p>Name the section waiting for its first line, or open one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="songleaf.parse.is_chord_line">
 <span class="sig-prename descclassname"><span class="pre">songleaf.parse.</span></span><span class="sig-name descname"><span class="pre">is_chord_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">line</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/parse.html#is_chord_line"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.parse.is_chord_line" title="Link to this definition">¶</a></dt>
@@ -417,6 +516,15 @@ section annotations; a header with no lines of its own is a <em>marker</em>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">songleaf.parse</a><ul>
+<li><a class="reference internal" href="#songleaf.parse.SongBuilder"><code class="docutils literal notranslate"><span class="pre">SongBuilder</span></code></a><ul>
+<li><a class="reference internal" href="#songleaf.parse.SongBuilder.add_blank"><code class="docutils literal notranslate"><span class="pre">SongBuilder.add_blank()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.parse.SongBuilder.add_line"><code class="docutils literal notranslate"><span class="pre">SongBuilder.add_line()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.parse.SongBuilder.build"><code class="docutils literal notranslate"><span class="pre">SongBuilder.build()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.parse.SongBuilder.end_section"><code class="docutils literal notranslate"><span class="pre">SongBuilder.end_section()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.parse.SongBuilder.open_section"><code class="docutils literal notranslate"><span class="pre">SongBuilder.open_section()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.parse.SongBuilder.relabel_section"><code class="docutils literal notranslate"><span class="pre">SongBuilder.relabel_section()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#songleaf.parse.is_chord_line"><code class="docutils literal notranslate"><span class="pre">is_chord_line()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.parse.is_chord_token"><code class="docutils literal notranslate"><span class="pre">is_chord_token()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.parse.parse_chords_over_lyrics"><code class="docutils literal notranslate"><span class="pre">parse_chords_over_lyrics()</span></code></a></li>
@@ -431,7 +539,7 @@ section annotations; a header with no lines of its own is a <em>marker</em>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=db237671"></script>
+</div><script src="../_static/documentation_options.js?v=52d298fc"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

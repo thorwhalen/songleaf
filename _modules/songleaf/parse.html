@@ -290,7 +290,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Container</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">songleaf.model</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotation</span><span class="p">,</span> <span class="n">Song</span><span class="p">,</span> <span class="n">chord</span><span class="p">,</span> <span class="n">section</span>
 
@@ -461,6 +461,160 @@
     <span class="k">return</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="n">symbol</span><span class="p">)</span> <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">symbol</span> <span class="ow">in</span> <span class="n">_chords_in</span><span class="p">(</span><span class="n">token</span><span class="p">)]</span>
 
 
+<div class="viewcode-block" id="SongBuilder">
+<a class="viewcode-back" href="../../_autosummary/songleaf.parse.html#songleaf.SongBuilder">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SongBuilder</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Builds a :class:`Song` from a chart read line by line: its lines, chords and sections.</span>
+
+<span class="sd">    Shared by the parsers of both chart notations (this module and</span>
+<span class="sd">    :mod:`songleaf.chordpro`), which only decide what each line is. A section opened</span>
+<span class="sd">    with :meth:`open_section` starts at the next line added, and runs to</span>
+<span class="sd">    :meth:`end_section`, to the next section, or to the end of the song. One with no</span>
+<span class="sd">    lines of its own is a *marker* ("[Chorus]": play the chorus again), on an empty line.</span>
+
+<span class="sd">    &gt;&gt;&gt; builder = SongBuilder()</span>
+<span class="sd">    &gt;&gt;&gt; builder.open_section("Chorus")</span>
+<span class="sd">    &gt;&gt;&gt; builder.add_line("Sing it slow", [(0, "G")])</span>
+<span class="sd">    &gt;&gt;&gt; builder.end_section()</span>
+<span class="sd">    &gt;&gt;&gt; builder.add_line("carry the names")</span>
+<span class="sd">    &gt;&gt;&gt; song = builder.build()</span>
+<span class="sd">    &gt;&gt;&gt; [song.text[a.start : a.end] for a in song.of_kind("section")]</span>
+<span class="sd">    ['Sing it slow']</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># (text, [(offset, symbol)])</span>
+        <span class="c1"># each section: its label, first line, the line after its last, and marker or not</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sections</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_markers</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>  <span class="c1"># the empty lines that carry a marker section</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># a label waiting for its section's first line</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_blank</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="n">text</span><span class="p">,</span> <span class="n">chords</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+        <span class="k">return</span> <span class="ow">not</span> <span class="n">text</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">chords</span> <span class="ow">and</span> <span class="n">index</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_markers</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_start_section</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">marker</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_close_last</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"label"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span><span class="p">,</span>
+                <span class="s2">"first"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">),</span>
+                <span class="s2">"stop"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="s2">"marker"</span><span class="p">:</span> <span class="n">marker</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_close_last</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sections</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sections</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"stop"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_sections</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"stop"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mark_pending</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_start_section</span><span class="p">(</span><span class="n">marker</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_markers</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">""</span><span class="p">,</span> <span class="p">[]))</span>
+
+<div class="viewcode-block" id="SongBuilder.add_line">
+<a class="viewcode-back" href="../../_autosummary/songleaf.parse.html#songleaf.SongBuilder.add_line">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_line</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">chords</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Add a line of lyrics with its ``(offset, symbol)`` chords; with neither, a blank line."""</span>
+        <span class="n">chords</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">chords</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">text</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">chords</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">add_blank</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_start_section</span><span class="p">(</span><span class="n">marker</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">text</span><span class="p">,</span> <span class="n">chords</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="SongBuilder.add_blank">
+<a class="viewcode-back" href="../../_autosummary/songleaf.parse.html#songleaf.SongBuilder.add_blank">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_blank</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Add an empty line, unless one is there already or a section is about to start."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_blank</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">""</span><span class="p">,</span> <span class="p">[]))</span></div>
+
+
+<div class="viewcode-block" id="SongBuilder.open_section">
+<a class="viewcode-back" href="../../_autosummary/songleaf.parse.html#songleaf.SongBuilder.open_section">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">open_section</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Start a section at the next line; one still waiting for a line is a marker."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mark_pending</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="o">=</span> <span class="n">label</span></div>
+
+
+<div class="viewcode-block" id="SongBuilder.relabel_section">
+<a class="viewcode-back" href="../../_autosummary/songleaf.parse.html#songleaf.SongBuilder.relabel_section">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">relabel_section</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Name the section waiting for its first line, or open one."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="o">=</span> <span class="n">label</span></div>
+
+
+<div class="viewcode-block" id="SongBuilder.end_section">
+<a class="viewcode-back" href="../../_autosummary/songleaf.parse.html#songleaf.SongBuilder.end_section">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">end_section</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""End the open section here: the lines that follow are in none."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_mark_pending</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_close_last</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="SongBuilder.build">
+<a class="viewcode-back" href="../../_autosummary/songleaf.parse.html#songleaf.SongBuilder.build">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">meta</span><span class="p">:</span> <span class="n">Mapping</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">provenance</span><span class="p">:</span> <span class="n">Mapping</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">before</span><span class="p">:</span> <span class="n">Container</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Song</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The song. ``before``: positions, among its chords in text order, of the</span>
+<span class="sd">        chords that sound ahead of their syllable (``timing="before"``)."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">end_section</span><span class="p">()</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lines</span>
+        <span class="k">while</span> <span class="n">lines</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_blank</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">lines</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+
+        <span class="n">starts</span><span class="p">,</span> <span class="n">offset</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
+            <span class="n">starts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+            <span class="n">offset</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+
+        <span class="n">placed</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">(</span><span class="n">starts</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">+</span> <span class="n">at</span><span class="p">,</span> <span class="n">symbol</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">chords</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">at</span><span class="p">,</span> <span class="n">symbol</span> <span class="ow">in</span> <span class="n">chords</span>
+        <span class="p">]</span>
+        <span class="n">annotations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Annotation</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">chord</span><span class="p">(</span><span class="n">at</span><span class="p">,</span> <span class="n">symbol</span><span class="p">,</span> <span class="n">timing</span><span class="o">=</span><span class="s2">"before"</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">before</span> <span class="k">else</span> <span class="s2">"at"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="p">(</span><span class="n">at</span><span class="p">,</span> <span class="n">symbol</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">placed</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sections</span><span class="p">:</span>
+            <span class="n">first</span><span class="p">,</span> <span class="n">label</span> <span class="o">=</span> <span class="n">part</span><span class="p">[</span><span class="s2">"first"</span><span class="p">],</span> <span class="n">part</span><span class="p">[</span><span class="s2">"label"</span><span class="p">]</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[</span><span class="n">first</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">part</span><span class="p">[</span><span class="s2">"marker"</span><span class="p">]:</span>
+                <span class="n">annotations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">Annotation</span><span class="p">(</span>
+                        <span class="s2">"section"</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">label</span><span class="p">,</span> <span class="s2">"marker"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+                    <span class="p">)</span>
+                <span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="n">last</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">part</span><span class="p">[</span><span class="s2">"stop"</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span>
+            <span class="k">while</span> <span class="n">last</span> <span class="o">&gt;</span> <span class="n">first</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_blank</span><span class="p">(</span><span class="n">last</span><span class="p">):</span>
+                <span class="n">last</span> <span class="o">-=</span> <span class="mi">1</span>
+            <span class="n">annotations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">section</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">starts</span><span class="p">[</span><span class="n">last</span><span class="p">]</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">last</span><span class="p">][</span><span class="mi">0</span><span class="p">]),</span> <span class="n">label</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">Song</span><span class="p">(</span>
+            <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span> <span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">),</span>
+            <span class="n">annotations</span><span class="p">,</span>
+            <span class="n">meta</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">meta</span> <span class="ow">or</span> <span class="p">{}),</span>
+            <span class="n">provenance</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">provenance</span> <span class="ow">or</span> <span class="p">{}),</span>
+        <span class="p">)</span></div>
+</div>
+
+
+
 <div class="viewcode-block" id="parse_chords_over_lyrics">
 <a class="viewcode-back" href="../../_autosummary/songleaf.parse.html#songleaf.parse_chords_over_lyrics">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_chords_over_lyrics</span><span class="p">(</span>
@@ -475,84 +629,34 @@
 <span class="sd">        provenance: Where the text came from, stored as is.</span>
 <span class="sd">    """</span>
     <span class="n">raw_lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">expandtabs</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span><span class="o">.</span><span class="n">rstrip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\r\n|\r|\n"</span><span class="p">,</span> <span class="n">raw</span><span class="p">)]</span>
-    <span class="n">lines</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># (text, [(offset, symbol)])</span>
-    <span class="n">sections</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># (label, line index, marker)</span>
-    <span class="n">markers</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>  <span class="c1"># empty lines that carry a marker section</span>
-    <span class="n">pending</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># a header's label, waiting for the first line of its section</span>
+    <span class="n">builder</span> <span class="o">=</span> <span class="n">SongBuilder</span><span class="p">()</span>
     <span class="n">meta</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">meta</span> <span class="ow">or</span> <span class="p">{})</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">is_blank</span><span class="p">(</span><span class="n">index</span><span class="p">):</span>
-        <span class="n">text</span><span class="p">,</span> <span class="n">chords</span> <span class="o">=</span> <span class="n">lines</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
-        <span class="k">return</span> <span class="ow">not</span> <span class="n">text</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">chords</span> <span class="ow">and</span> <span class="n">index</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">markers</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">chords</span><span class="p">):</span>
-        <span class="k">nonlocal</span> <span class="n">pending</span>
-        <span class="k">if</span> <span class="n">pending</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">sections</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">pending</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span> <span class="kc">False</span><span class="p">))</span>
-            <span class="n">pending</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">text</span><span class="p">,</span> <span class="n">chords</span><span class="p">))</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">close_pending</span><span class="p">():</span>
-        <span class="c1"># A header with no lines before the next header or the end is a marker</span>
-        <span class="c1"># ("[Chorus]": play the chorus again), on an empty line of its own.</span>
-        <span class="k">nonlocal</span> <span class="n">pending</span>
-        <span class="k">if</span> <span class="n">pending</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">sections</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">pending</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">),</span> <span class="kc">True</span><span class="p">))</span>
-            <span class="n">markers</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
-            <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">""</span><span class="p">,</span> <span class="p">[]))</span>
-            <span class="n">pending</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_lines</span><span class="p">):</span>
         <span class="n">line</span> <span class="o">=</span> <span class="n">raw_lines</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
         <span class="n">kind</span> <span class="o">=</span> <span class="n">_kind</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"blank"</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">pending</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">lines</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_blank</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
-                <span class="n">lines</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">""</span><span class="p">,</span> <span class="p">[]))</span>
+            <span class="n">builder</span><span class="o">.</span><span class="n">add_blank</span><span class="p">()</span>
         <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"meta"</span><span class="p">:</span>
             <span class="n">meta</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_meta_of</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
         <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"header"</span><span class="p">:</span>
-            <span class="n">close_pending</span><span class="p">()</span>
-            <span class="n">pending</span><span class="p">,</span> <span class="n">rest</span> <span class="o">=</span> <span class="n">_header</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">rest</span><span class="p">:</span>
-                <span class="n">add</span><span class="p">(</span><span class="o">*</span><span class="p">((</span><span class="s2">""</span><span class="p">,</span> <span class="n">_bare_chords</span><span class="p">(</span><span class="n">rest</span><span class="p">))</span> <span class="k">if</span> <span class="n">is_chord_line</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span> <span class="k">else</span> <span class="p">(</span><span class="n">rest</span><span class="p">,</span> <span class="p">[])))</span>
+            <span class="n">label</span><span class="p">,</span> <span class="n">rest</span> <span class="o">=</span> <span class="n">_header</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+            <span class="n">builder</span><span class="o">.</span><span class="n">open_section</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">rest</span> <span class="ow">and</span> <span class="n">is_chord_line</span><span class="p">(</span><span class="n">rest</span><span class="p">):</span>
+                <span class="n">builder</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">_bare_chords</span><span class="p">(</span><span class="n">rest</span><span class="p">))</span>
+            <span class="k">elif</span> <span class="n">rest</span><span class="p">:</span>
+                <span class="n">builder</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"chords"</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_lines</span><span class="p">)</span> <span class="ow">and</span> <span class="n">_kind</span><span class="p">(</span><span class="n">raw_lines</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span> <span class="o">==</span> <span class="s2">"lyric"</span><span class="p">:</span>
-                <span class="n">add</span><span class="p">(</span><span class="o">*</span><span class="n">_anchored_chords</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">raw_lines</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]))</span>
+                <span class="n">builder</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="o">*</span><span class="n">_anchored_chords</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="n">raw_lines</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]))</span>
                 <span class="n">i</span> <span class="o">+=</span> <span class="mi">2</span>
                 <span class="k">continue</span>
-            <span class="n">add</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">_bare_chords</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
+            <span class="n">builder</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">_bare_chords</span><span class="p">(</span><span class="n">line</span><span class="p">))</span>
         <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"lyric"</span><span class="p">:</span>
-            <span class="n">add</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span> <span class="p">[])</span>
+            <span class="n">builder</span><span class="o">.</span><span class="n">add_line</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
         <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
-    <span class="n">close_pending</span><span class="p">()</span>
-
-    <span class="k">while</span> <span class="n">lines</span> <span class="ow">and</span> <span class="n">is_blank</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
-        <span class="n">lines</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
-
-    <span class="n">starts</span><span class="p">,</span> <span class="n">offset</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
-    <span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
-        <span class="n">starts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
-        <span class="n">offset</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-    <span class="n">text</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">text</span> <span class="k">for</span> <span class="n">text</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">)</span>
-
-    <span class="n">annotations</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Annotation</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">chord</span><span class="p">(</span><span class="n">starts</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">+</span> <span class="n">at</span><span class="p">,</span> <span class="n">symbol</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">chords</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">at</span><span class="p">,</span> <span class="n">symbol</span> <span class="ow">in</span> <span class="n">chords</span>
-    <span class="p">]</span>
-    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">marker</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sections</span><span class="p">):</span>
-        <span class="n">start</span> <span class="o">=</span> <span class="n">starts</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">marker</span><span class="p">:</span>
-            <span class="n">annotations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                <span class="n">Annotation</span><span class="p">(</span><span class="s2">"section"</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="n">start</span><span class="p">,</span> <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">label</span><span class="p">,</span> <span class="s2">"marker"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
-            <span class="p">)</span>
-            <span class="k">continue</span>
-        <span class="n">last</span> <span class="o">=</span> <span class="p">(</span><span class="n">sections</span><span class="p">[</span><span class="n">k</span> <span class="o">+</span> <span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">k</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">sections</span><span class="p">)</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span>
-        <span class="k">while</span> <span class="n">last</span> <span class="o">&gt;</span> <span class="n">index</span> <span class="ow">and</span> <span class="n">is_blank</span><span class="p">(</span><span class="n">last</span><span class="p">):</span>
-            <span class="n">last</span> <span class="o">-=</span> <span class="mi">1</span>
-        <span class="n">annotations</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">section</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">starts</span><span class="p">[</span><span class="n">last</span><span class="p">]</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">lines</span><span class="p">[</span><span class="n">last</span><span class="p">][</span><span class="mi">0</span><span class="p">]),</span> <span class="n">label</span><span class="p">))</span>
-    <span class="k">return</span> <span class="n">Song</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">annotations</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span> <span class="n">provenance</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">provenance</span> <span class="ow">or</span> <span class="p">{}))</span></div>
+    <span class="k">return</span> <span class="n">builder</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">,</span> <span class="n">provenance</span><span class="o">=</span><span class="n">provenance</span><span class="p">)</span></div>
 
 </pre></div>
         </article>
@@ -582,7 +686,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=db237671"></script>
+</div><script src="../../_static/documentation_options.js?v=52d298fc"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

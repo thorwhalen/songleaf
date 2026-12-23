@@ -12,3 +12,9 @@ songleaf.parse
       is_chord_token
       parse_chords_over_lyrics
    
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      SongBuilder
+   

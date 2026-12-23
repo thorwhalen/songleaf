@@ -15,7 +15,8 @@ lines.
 - `{title}`, `{artist}`, `{key}`, `{capo}`, `{tempo}` (and their short
   forms) become metadata.
 - `{soc}`/`{eoc}` (and verse, bridge, tab-less variants) and `{c: label}`
-  comments become `section` annotations; a section with no lines of its own is
+  comments become `section` annotations. An end directive, of whatever kind, ends
+  the open section: lines after it are in none until another starts. A section with no lines of its own is
   a *marker* (`{"marker": True}`), as in [`songleaf.parse`](songleaf.parse.html.md#module-songleaf.parse).
 - `{x_songleaf_before: 0, 3}` (written by [`songleaf.export.to_chordpro()`](songleaf.export.html.md#songleaf.export.to_chordpro)) marks the
   chords at those positions, counted over the song’s chords in text order, as sounding
