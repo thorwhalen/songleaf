@@ -1,4 +1,4 @@
-> built 2026-12-23 10:11 UTC from 8c3b39d (main) · songleaf 0.0.46. Details: build_info.json
+> built 2026-12-23 19:03 UTC from 7efde5d (main) · songleaf 0.0.46. Details: build_info.json
 
 # index.html.md
 
@@ -125,7 +125,7 @@ Songs are kept in a `MutableMapping` (`songleaf.song_store()`): one JSON file pe
 
 Loading the corpus takes about five seconds on the first search in a process, and it stays in memory: about 1.1 GB, 1.6 GB once a lyrics search has run. Run `songleaf build-index` once to avoid that. It writes one SQLite file beside the zip (about 190 MB: titles, artists, compressed charts and a full-text index of the words), and from then on the default source reads it. A process then holds about 80 MB for search, a lyrics search takes milliseconds instead of seconds, and the songs and their keys are the same. Run it again after replacing the zip.
 
-Other sources surveyed, plus the Ultimate Guitar / MuseScore decisions, are in [`misc/docs/sources.md`](misc/docs/sources.md).
+Other sources surveyed, plus the Ultimate Guitar / MuseScore decisions, are in [`misc/docs/sources.md`]().
 
 `LocalFolderSource` indexes a folder of files you exported yourself from a paid chords/tab or score site (Ultimate Guitar, MuseScore, …) — text charts are parsed like the Kaggle corpus, score/tab files (Guitar Pro, MusicXML, MSCZ, MIDI, PDF) are attached as a score link. Default folder: `~/.local/share/songleaf/imports/` (moved by `SONGLEAF_DATA_DIR`).
 
@@ -141,7 +141,7 @@ python -m songleaf search "paper boats" --web off                # never
 SONGLEAF_WEB_SITES=lrclib,chordie,azchords python -m songleaf search ...  # which sites to ask
 ```
 
-`sheet` takes the best local match, chords and all, so it goes online only when nothing here matches at all, or with `--web always`; to choose between a local near miss and the song online, `search` first and make the sheet from the key it shows. `--web` (or `SONGLEAF_WEB_SEARCH`) is `fallback` (the default), `always` or `off`; `--web-sites` (or `SONGLEAF_WEB_SITES`) names the sites, comma-separated. The default list is LRCLIB, an open lyrics API made for automated clients (lyrics with their timings, no chords), and Chordie, which gives chord charts: pages it re-hosts from guitartabs.cc and guitaretab.com, whose terms forbid kept copies, are link only (never stored). AZChords is off by default; it has no search, so it lists an artist’s songs (the query must name the artist). Why each site is in or out is in [`misc/docs/sources.md`](misc/docs/sources.md#web-sites-songleaf60). Every request obeys the site’s robots.txt, waits at least a second between two requests to one host, and says it is songleaf (no browser disguise). The web app does not go online as you type unless built with `mk_app(web_search="fallback")`: its page searches on every keystroke. Built with `mk_app(web_on_request=True)` (and the `online` extra), the page instead shows a **Search the web for “…”** button after the results: one press asks the configured sites once (`/search?web=always`), and a song found there is kept and shown with where it came from ([songleaf#62](https://github.com/thorwhalen/songleaf/issues/62)). `GET /web` says whether it is available.
+`sheet` takes the best local match, chords and all, so it goes online only when nothing here matches at all, or with `--web always`; to choose between a local near miss and the song online, `search` first and make the sheet from the key it shows. `--web` (or `SONGLEAF_WEB_SEARCH`) is `fallback` (the default), `always` or `off`; `--web-sites` (or `SONGLEAF_WEB_SITES`) names the sites, comma-separated. The default list is LRCLIB, an open lyrics API made for automated clients (lyrics with their timings, no chords), and Chordie, which gives chord charts: pages it re-hosts from guitartabs.cc and guitaretab.com, whose terms forbid kept copies, are link only (never stored). AZChords is off by default; it has no search, so it lists an artist’s songs (the query must name the artist). Why each site is in or out is in [`misc/docs/sources.md`](). Every request obeys the site’s robots.txt, waits at least a second between two requests to one host, and says it is songleaf (no browser disguise). The web app does not go online as you type unless built with `mk_app(web_search="fallback")`: its page searches on every keystroke. Built with `mk_app(web_on_request=True)` (and the `online` extra), the page instead shows a **Search the web for “…”** button after the results: one press asks the configured sites once (`/search?web=always`), and a song found there is kept and shown with where it came from ([songleaf#62](https://github.com/thorwhalen/songleaf/issues/62)). `GET /web` says whether it is available.
 
 Lyrics and chord charts are copyrighted. What songleaf fetches stays in your data directory, for your own use.
 
@@ -752,7 +752,9 @@ The path of a real file for the dataset `key` (relative path), cached if remote.
 Local: `<data root>/datasets/<key>` (it may not exist). On S3: the object is
 downloaded once to the cache (a missing object leaves no file, so the path
 does not exist) and the cached path is returned; an object whose size changed
-on S3 is fetched again.
+on S3 is fetched again. When S3 does not say what the object is (no network, no
+credentials, a refusal), the cached copy is returned with a warning in the log, or
+the error is raised if there is none.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
@@ -3856,8 +3858,8 @@ Play-along: a song’s media links and line timings (songleaf#30).
   a time per lyric line; [`align_lrc()`](_autosummary/songleaf.timing.html.md#songleaf.timing.align_lrc) matches its lines to the song’s lines by
   word overlap (token F1, in order, skipping what does not match), and each matched
   line gets a `"time"` annotation: a point at the line’s start,
-  `body={"ms": 61230, "source": "lrc"}`. \*\*Only the times are kept, never the
-  LRC’s text\*\*, so a song’s lyrics stay the ones it was imported with.
+  `body={"ms": 61230, "source": "lrc"}`. **Only the times are kept, never the
+  LRC’s text**, so a song’s lyrics stay the ones it was imported with.
 - **Sparse anchors** ([`align_anchors()`](_autosummary/songleaf.timing.html.md#songleaf.timing.align_anchors), [`with_anchor_times()`](_autosummary/songleaf.timing.html.md#songleaf.timing.with_anchor_times)): a chart that
   prints only a word or syllable under each chord cannot be aligned line by line. The
   anchors are aligned to the LRC’s word stream as a whole (a weighted longest common
@@ -4706,20 +4708,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 10:11 UTC** from commit 8c3b39d on branch main, for **songleaf 0.0.46** (from pyproject.toml).
+This documentation was built on **2026-12-23 19:03 UTC** from commit 7efde5d on branch main, for **songleaf 0.0.46** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.46) is ahead of the latest release on PyPI (0.0.45): these docs describe unreleased code.
+- The documented version (0.0.46) is behind the latest release on PyPI (0.0.47): `pip install songleaf` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8c3b39ddbb8b4b29f301f514dd4991d632658cef |
+| Commit              | 7efde5d07a20a279d88ad4e4467e7e60cb3fe851 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.46                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/songleaf   |
 
@@ -4728,15 +4730,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/songleaf                                                           |
-| Run          | 51305721770                                                                   |
+| Run          | 51413519974                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 940fefd6f48c1109a08f2ca24f38d4dd46649d64 (in the history of the built commit) |
+| Event commit | 7efde5d07a20a279d88ad4e4467e7e60cb3fe851 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -4755,14 +4757,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.45, older than the documented version (0.0.46).
+Latest release: 0.0.47, newer than the documented version (0.0.46).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/songleaf && cd songleaf
-git checkout 8c3b39ddbb8b4b29f301f514dd4991d632658cef
-pip install "epythet==0.2.26"
+git checkout 7efde5d07a20a279d88ad4e4467e7e60cb3fe851
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

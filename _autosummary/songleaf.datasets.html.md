@@ -40,7 +40,9 @@ The path of a real file for the dataset `key` (relative path), cached if remote.
 Local: `<data root>/datasets/<key>` (it may not exist). On S3: the object is
 downloaded once to the cache (a missing object leaves no file, so the path
 does not exist) and the cached path is returned; an object whose size changed
-on S3 is fetched again.
+on S3 is fetched again. When S3 does not say what the object is (no network, no
+credentials, a refusal), the cached copy is returned with a warning in the log, or
+the error is raised if there is none.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

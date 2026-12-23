@@ -329,7 +329,9 @@ root is never overridden by S3):</p>
 <p>Local: <code class="docutils literal notranslate"><span class="pre">&lt;data</span> <span class="pre">root&gt;/datasets/&lt;key&gt;</span></code> (it may not exist). On S3: the object is
 downloaded once to the cache (a missing object leaves no file, so the path
 does not exist) and the cached path is returned; an object whose size changed
-on S3 is fetched again.</p>
+on S3 is fetched again. When S3 does not say what the object is (no network, no
+credentials, a refusal), the cached copy is returned with a warning in the log, or
+the error is raised if there is none.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>

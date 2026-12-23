@@ -282,8 +282,8 @@ service’s id format so the page can embed a player without trusting free text.
 a time per lyric line; <a class="reference internal" href="#songleaf.timing.align_lrc" title="songleaf.timing.align_lrc"><code class="xref py py-func docutils literal notranslate"><span class="pre">align_lrc()</span></code></a> matches its lines to the song’s lines by
 word overlap (token F1, in order, skipping what does not match), and each matched
 line gets a <code class="docutils literal notranslate"><span class="pre">&quot;time&quot;</span></code> annotation: a point at the line’s start,
-<code class="docutils literal notranslate"><span class="pre">body={&quot;ms&quot;:</span> <span class="pre">61230,</span> <span class="pre">&quot;source&quot;:</span> <span class="pre">&quot;lrc&quot;}</span></code>. **Only the times are kept, never the
-LRC’s text**, so a song’s lyrics stay the ones it was imported with.</p></li>
+<code class="docutils literal notranslate"><span class="pre">body={&quot;ms&quot;:</span> <span class="pre">61230,</span> <span class="pre">&quot;source&quot;:</span> <span class="pre">&quot;lrc&quot;}</span></code>. <strong>Only the times are kept, never the
+LRC’s text</strong>, so a song’s lyrics stay the ones it was imported with.</p></li>
 <li><p><strong>Sparse anchors</strong> (<a class="reference internal" href="#songleaf.timing.align_anchors" title="songleaf.timing.align_anchors"><code class="xref py py-func docutils literal notranslate"><span class="pre">align_anchors()</span></code></a>, <a class="reference internal" href="#songleaf.timing.with_anchor_times" title="songleaf.timing.with_anchor_times"><code class="xref py py-func docutils literal notranslate"><span class="pre">with_anchor_times()</span></code></a>): a chart that
 prints only a word or syllable under each chord cannot be aligned line by line. The
 anchors are aligned to the LRC’s word stream as a whole (a weighted longest common

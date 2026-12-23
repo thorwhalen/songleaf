@@ -9,8 +9,8 @@ Play-along: a song’s media links and line timings (songleaf#30).
   a time per lyric line; [`align_lrc()`](#songleaf.timing.align_lrc) matches its lines to the song’s lines by
   word overlap (token F1, in order, skipping what does not match), and each matched
   line gets a `"time"` annotation: a point at the line’s start,
-  `body={"ms": 61230, "source": "lrc"}`. \*\*Only the times are kept, never the
-  LRC’s text\*\*, so a song’s lyrics stay the ones it was imported with.
+  `body={"ms": 61230, "source": "lrc"}`. **Only the times are kept, never the
+  LRC’s text**, so a song’s lyrics stay the ones it was imported with.
 - **Sparse anchors** ([`align_anchors()`](#songleaf.timing.align_anchors), [`with_anchor_times()`](#songleaf.timing.with_anchor_times)): a chart that
   prints only a word or syllable under each chord cannot be aligned line by line. The
   anchors are aligned to the LRC’s word stream as a whole (a weighted longest common
