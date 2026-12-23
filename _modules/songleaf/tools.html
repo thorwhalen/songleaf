@@ -1136,14 +1136,21 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_key_named_by</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">store</span><span class="p">,</span> <span class="n">sources</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""``query`` itself when it names a song: a stored key, or ``&lt;source&gt;:&lt;id&gt;`` of a known source."""</span>
+<span class="w">    </span><span class="sd">"""``query`` itself when it names a song: a stored key, ``&lt;source&gt;:&lt;id&gt;`` of a known</span>
+<span class="sd">    source, or a whole key one of the sources holds."""</span>
     <span class="k">if</span> <span class="n">_is_stored</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">query</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">query</span>
     <span class="n">name</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">song_id</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
     <span class="n">known</span> <span class="o">=</span> <span class="n">_sources</span><span class="o">.</span><span class="n">default_sources</span><span class="p">()</span> <span class="k">if</span> <span class="n">sources</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sources</span>
-    <span class="k">if</span> <span class="n">sep</span> <span class="ow">and</span> <span class="n">song_id</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">name</span> <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">known</span><span class="p">):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">sep</span> <span class="ow">and</span> <span class="n">song_id</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="n">name</span> <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">known</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">query</span>
-    <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">_sources</span><span class="o">.</span><span class="n">get_song</span><span class="p">(</span><span class="n">query</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="n">known</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">_sources</span><span class="o">.</span><span class="n">SongNotFound</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">query</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_file_name</span><span class="p">(</span><span class="n">song</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">layout</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>

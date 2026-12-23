@@ -835,6 +835,17 @@ cached in the store are not among them: their own source finds them.</p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="songleaf.online.StoredWebSource.get_key">
+<span class="sig-name descname"><span class="pre">get_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/online.html#StoredWebSource.get_key"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.online.StoredWebSource.get_key" title="Link to this definition">¶</a></dt>
+<dd><p>The kept song of a whole key, of any of the <code class="docutils literal notranslate"><span class="pre">kinds</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;paste:&lt;id&gt;&quot;</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="songleaf.model.html#songleaf.model.Song" title="songleaf.model.Song"><code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="songleaf.online.StoredWebSource.search">
 <span class="sig-name descname"><span class="pre">search</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">query</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">artist</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lyrics</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/online.html#StoredWebSource.search"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.online.StoredWebSource.search" title="Link to this definition">¶</a></dt>
 <dd><p>The kept web songs matching every given constraint, the most query words first.</p>
@@ -1340,6 +1351,7 @@ else <code class="docutils literal notranslate"><span class="pre">$SONGLEAF_WEB_
 <li><a class="reference internal" href="#songleaf.online.SAME_WORD_RATIO"><code class="docutils literal notranslate"><span class="pre">SAME_WORD_RATIO</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.online.StoredWebSource"><code class="docutils literal notranslate"><span class="pre">StoredWebSource</span></code></a><ul>
 <li><a class="reference internal" href="#songleaf.online.StoredWebSource.get"><code class="docutils literal notranslate"><span class="pre">StoredWebSource.get()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.online.StoredWebSource.get_key"><code class="docutils literal notranslate"><span class="pre">StoredWebSource.get_key()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.online.StoredWebSource.search"><code class="docutils literal notranslate"><span class="pre">StoredWebSource.search()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.online.StoredWebSource.search_tiers"><code class="docutils literal notranslate"><span class="pre">StoredWebSource.search_tiers()</span></code></a></li>
 </ul>

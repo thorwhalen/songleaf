@@ -299,7 +299,7 @@ large as will fit.</p>
 <td><p>The largest lyric font size at which <code class="docutils literal notranslate"><span class="pre">song</span></code> fits one page in <code class="docutils literal notranslate"><span class="pre">layout</span></code> (default: v1's).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.get_song" title="songleaf.get_song"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_song</span></code></a>(key, *[, sources])</p></td>
-<td><p>The song named by <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>), from the source of that name.</p></td>
+<td><p>The song named by <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#songleaf.layout_named" title="songleaf.layout_named"><code class="xref py py-obj docutils literal notranslate"><span class="pre">layout_named</span></code></a>(spec, *[, style])</p></td>
 <td><p>The layout of a spec: options of <code class="xref py py-data docutils literal notranslate"><span class="pre">LAYOUT_OPTIONS</span></code> joined by <code class="docutils literal notranslate"><span class="pre">+</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;inline+two-column&quot;</span></code>).</p></td>
@@ -626,7 +626,9 @@ is the score-snippet provider of a <code class="docutils literal notranslate"><s
 <dl class="py function">
 <dt class="sig sig-object py" id="songleaf.get_song">
 <span class="sig-prename descclassname"><span class="pre">songleaf.</span></span><span class="sig-name descname"><span class="pre">get_song</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/sources.html#get_song"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.get_song" title="Link to this definition">¶</a></dt>
-<dd><p>The song named by <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>), from the source of that name.</p>
+<dd><p>The song named by <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>).</p>
+<p>It comes from the source of that name, or else from the first one that holds the
+whole key (<code class="docutils literal notranslate"><span class="pre">get_key</span></code>; see the module’s docstring).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="songleaf.model.html#songleaf.model.Song" title="songleaf.model.Song"><code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code></a></span></p>

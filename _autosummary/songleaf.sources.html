@@ -282,7 +282,10 @@ load its data at all raises <a class="reference internal" href="#songleaf.source
 several through <code class="docutils literal notranslate"><span class="pre">sources=</span></code>; the default is the Kaggle chords-and-lyrics
 corpus, read through <code class="docutils literal notranslate"><span class="pre">sung</span></code>.</p>
 <p>A hit’s <a class="reference internal" href="#songleaf.sources.Hit.key" title="songleaf.sources.Hit.key"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Hit.key</span></code></a> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>) names the song everywhere: it is
-what <a class="reference internal" href="#songleaf.sources.get_song" title="songleaf.sources.get_song"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_song()</span></code></a> resolves and what the store is keyed by.</p>
+what <a class="reference internal" href="#songleaf.sources.get_song" title="songleaf.sources.get_song"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_song()</span></code></a> resolves and what the store is keyed by. A source whose hits carry
+other prefixes than its <code class="docutils literal notranslate"><span class="pre">name</span></code> (the songs the reader brought in: <code class="docutils literal notranslate"><span class="pre">web:</span></code>, <code class="docutils literal notranslate"><span class="pre">ug:</span></code>,
+<code class="docutils literal notranslate"><span class="pre">paste:</span></code>) adds a <code class="docutils literal notranslate"><span class="pre">get_key(key)</span> <span class="pre">-&gt;</span> <span class="pre">Song</span></code> method, which takes the whole key and raises
+<code class="docutils literal notranslate"><span class="pre">KeyError</span></code> for one it does not hold.</p>
 <p><a class="reference internal" href="#songleaf.sources.search_tiers" title="songleaf.sources.search_tiers"><code class="xref py py-func docutils literal notranslate"><span class="pre">search_tiers()</span></code></a> is the one-field search: the songs whose title, artist or lyrics
 match a query, each reported once, in the first of those that matches. A source may answer
 it itself with a <code class="docutils literal notranslate"><span class="pre">search_tiers(query,</span> <span class="pre">*,</span> <span class="pre">limit)</span></code> method (the Kaggle sources do, in one
@@ -308,7 +311,7 @@ pass); any other source is asked three times through <code class="docutils liter
 <td><p>The sources used when none are given, built once per process.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#songleaf.sources.get_song" title="songleaf.sources.get_song"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_song</span></code></a>(key, *[, sources])</p></td>
-<td><p>The song named by <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>), from the source of that name.</p></td>
+<td><p>The song named by <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.sources.kaggle_chords_zip" title="songleaf.sources.kaggle_chords_zip"><code class="xref py py-obj docutils literal notranslate"><span class="pre">kaggle_chords_zip</span></code></a>()</p></td>
 <td><p>The corpus zip under the data root (<code class="docutils literal notranslate"><span class="pre">datasets/</span></code> + <a class="reference internal" href="#songleaf.sources.KAGGLE_CHORDS_ZIP" title="songleaf.sources.KAGGLE_CHORDS_ZIP"><code class="xref py py-data docutils literal notranslate"><span class="pre">KAGGLE_CHORDS_ZIP</span></code></a>), if there is one.</p></td>
@@ -565,7 +568,9 @@ went online for must not be cut by the corpus’s near misses.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="songleaf.sources.get_song">
 <span class="sig-prename descclassname"><span class="pre">songleaf.sources.</span></span><span class="sig-name descname"><span class="pre">get_song</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sources</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/sources.html#get_song"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.sources.get_song" title="Link to this definition">¶</a></dt>
-<dd><p>The song named by <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>), from the source of that name.</p>
+<dd><p>The song named by <code class="docutils literal notranslate"><span class="pre">key</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;&lt;source&gt;:&lt;id&gt;&quot;</span></code>).</p>
+<p>It comes from the source of that name, or else from the first one that holds the
+whole key (<code class="docutils literal notranslate"><span class="pre">get_key</span></code>; see the module’s docstring).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="songleaf.model.html#songleaf.model.Song" title="songleaf.model.Song"><code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code></a></span></p>

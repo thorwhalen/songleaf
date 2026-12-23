@@ -274,7 +274,10 @@
 <span class="sd">corpus, read through ``sung``.</span>
 
 <span class="sd">A hit's :attr:`Hit.key` (``"&lt;source&gt;:&lt;id&gt;"``) names the song everywhere: it is</span>
-<span class="sd">what :func:`get_song` resolves and what the store is keyed by.</span>
+<span class="sd">what :func:`get_song` resolves and what the store is keyed by. A source whose hits carry</span>
+<span class="sd">other prefixes than its ``name`` (the songs the reader brought in: ``web:``, ``ug:``,</span>
+<span class="sd">``paste:``) adds a ``get_key(key) -&gt; Song`` method, which takes the whole key and raises</span>
+<span class="sd">``KeyError`` for one it does not hold.</span>
 
 <span class="sd">:func:`search_tiers` is the one-field search: the songs whose title, artist or lyrics</span>
 <span class="sd">match a query, each reported once, in the first of those that matches. A source may answer</span>
@@ -957,7 +960,11 @@
 <div class="viewcode-block" id="get_song">
 <a class="viewcode-back" href="../../_autosummary/songleaf.sources.html#songleaf.get_song">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_song</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">sources</span><span class="p">:</span> <span class="n">Sequence</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Song</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""The song named by ``key`` (``"&lt;source&gt;:&lt;id&gt;"``), from the source of that name."""</span>
+<span class="w">    </span><span class="sd">"""The song named by ``key`` (``"&lt;source&gt;:&lt;id&gt;"``).</span>
+
+<span class="sd">    It comes from the source of that name, or else from the first one that holds the</span>
+<span class="sd">    whole key (``get_key``; see the module's docstring).</span>
+<span class="sd">    """</span>
     <span class="n">sources</span> <span class="o">=</span> <span class="n">default_sources</span><span class="p">()</span> <span class="k">if</span> <span class="n">sources</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">sources</span>
     <span class="n">name</span><span class="p">,</span> <span class="n">sep</span><span class="p">,</span> <span class="n">song_id</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">sep</span><span class="p">:</span>
@@ -970,8 +977,15 @@
                 <span class="k">raise</span>
             <span class="k">except</span> <span class="ne">KeyError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># the protocol: a source's get raises KeyError</span>
                 <span class="k">raise</span> <span class="n">SongNotFound</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No song with id </span><span class="si">{</span><span class="n">song_id</span><span class="si">!r}</span><span class="s2"> in </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+    <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">sources</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"get_key"</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">source</span><span class="o">.</span><span class="n">get_key</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+                <span class="k">continue</span>
     <span class="k">raise</span> <span class="n">SongNotFound</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">"No source named </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> (sources: </span><span class="si">{</span><span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">sources</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span>
+        <span class="sa">f</span><span class="s2">"No source named </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">, and none holds </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> "</span>
+        <span class="sa">f</span><span class="s2">"(sources: </span><span class="si">{</span><span class="p">[</span><span class="n">s</span><span class="o">.</span><span class="n">name</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">sources</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span>
     <span class="p">)</span></div>
 
 </pre></div>

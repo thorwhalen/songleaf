@@ -26,7 +26,7 @@ or `python -m songleaf sheet "wonderwall oasis"`.
 | [`chord`](#songleaf.chord)(at, symbol, \*[, timing])                    | A chord landing on the syllable that starts at offset `at`.                                                                |
 |-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | [`fit_font_size`](#songleaf.fit_font_size)(song, \*[, page_size, margin, ...])  | The largest lyric font size at which `song` fits one page in `layout` (default: v1's).                                     |
-| [`get_song`](#songleaf.get_song)(key, \*[, sources])                       | The song named by `key` (`"<source>:<id>"`), from the source of that name.                                                 |
+| [`get_song`](#songleaf.get_song)(key, \*[, sources])                       | The song named by `key` (`"<source>:<id>"`).                                                                               |
 | [`layout_named`](#songleaf.layout_named)(spec, \*[, style])                    | The layout of a spec: options of `LAYOUT_OPTIONS` joined by `+` (`"inline+two-column"`).                                   |
 | [`layout_spec`](#songleaf.layout_spec)(spec)                                  | The one spelling of a layout spec, for names: `"Dense"` -> `"dense"`.                                                      |
 | [`make_renderer`](#songleaf.make_renderer)([layout])                            | A `(song, output) -> dict` renderer for `layout`, the shape `sheet`'s `renderer=` takes.                                   |
@@ -241,7 +241,10 @@ is the score-snippet provider of a `score` layout (default
 
 ### songleaf.get_song(key, `*`, sources=None)
 
-The song named by `key` (`"<source>:<id>"`), from the source of that name.
+The song named by `key` (`"<source>:<id>"`).
+
+It comes from the source of that name, or else from the first one that holds the
+whole key (`get_key`; see the module’s docstring).
 
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)

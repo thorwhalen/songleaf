@@ -11,7 +11,10 @@ several through `sources=`; the default is the Kaggle chords-and-lyrics
 corpus, read through `sung`.
 
 A hit’s [`Hit.key`](#songleaf.sources.Hit.key) (`"<source>:<id>"`) names the song everywhere: it is
-what [`get_song()`](#songleaf.sources.get_song) resolves and what the store is keyed by.
+what [`get_song()`](#songleaf.sources.get_song) resolves and what the store is keyed by. A source whose hits carry
+other prefixes than its `name` (the songs the reader brought in: `web:`, `ug:`,
+`paste:`) adds a `get_key(key) -> Song` method, which takes the whole key and raises
+`KeyError` for one it does not hold.
 
 [`search_tiers()`](#songleaf.sources.search_tiers) is the one-field search: the songs whose title, artist or lyrics
 match a query, each reported once, in the first of those that matches. A source may answer
@@ -28,7 +31,7 @@ pass); any other source is asked three times through `search`.
 
 | [`default_sources`](#songleaf.sources.default_sources)()                           | The sources used when none are given, built once per process.                                                                           |
 |----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| [`get_song`](#songleaf.sources.get_song)(key, \*[, sources])                | The song named by `key` (`"<source>:<id>"`), from the source of that name.                                                              |
+| [`get_song`](#songleaf.sources.get_song)(key, \*[, sources])                | The song named by `key` (`"<source>:<id>"`).                                                                                            |
 | [`kaggle_chords_zip`](#songleaf.sources.kaggle_chords_zip)()                         | The corpus zip under the data root (`datasets/` + [`KAGGLE_CHORDS_ZIP`](#songleaf.sources.KAGGLE_CHORDS_ZIP)), if there is one. |
 | [`search`](#songleaf.sources.search)([query, title, artist, lyrics, ...]) | Search every source and merge the hits, best first.                                                                                     |
 | [`search_tiers`](#songleaf.sources.search_tiers)(query, \*[, limit, sources])   | Every source's songs whose title, artist or lyrics match `query`, by where they match.                                                  |
@@ -217,7 +220,10 @@ went online for must not be cut by the corpus’s near misses.
 
 ### songleaf.sources.get_song(key, `*`, sources=None)
 
-The song named by `key` (`"<source>:<id>"`), from the source of that name.
+The song named by `key` (`"<source>:<id>"`).
+
+It comes from the source of that name, or else from the first one that holds the
+whole key (`get_key`; see the module’s docstring).
 
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)

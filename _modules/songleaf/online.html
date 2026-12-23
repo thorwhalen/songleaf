@@ -1600,14 +1600,21 @@
 <a class="viewcode-back" href="../../_autosummary/songleaf.online.html#songleaf.online.StoredWebSource.get">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">song_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Song</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The kept song ``web:&lt;song_id&gt;``."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_key</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">WEB_SOURCE</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">song_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="StoredWebSource.get_key">
+<a class="viewcode-back" href="../../_autosummary/songleaf.online.html#songleaf.online.StoredWebSource.get_key">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Song</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The kept song of a whole key, of any of the ``kinds`` (``"paste:&lt;id&gt;"``)."""</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">songleaf.sources</span><span class="w"> </span><span class="kn">import</span> <span class="n">SongNotFound</span>
 
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">WEB_SOURCE</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">song_id</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span>
-        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="n">SongNotFound</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"No song </span><span class="si">{</span><span class="n">song_id</span><span class="si">!r}</span><span class="s2"> found on the web and kept here"</span>
-            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
+        <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">":"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">kinds</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+                <span class="k">pass</span>
+        <span class="k">raise</span> <span class="n">SongNotFound</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No song </span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2"> is kept here"</span><span class="p">)</span></div>
 </div>
 
 </pre></div>

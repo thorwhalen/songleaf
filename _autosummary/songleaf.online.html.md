@@ -362,6 +362,13 @@ The kept song `web:<song_id>`.
 * **Return type:**
   [`Song`](songleaf.model.html.md#songleaf.model.Song)
 
+#### get_key(key)
+
+The kept song of a whole key, of any of the `kinds` (`"paste:<id>"`).
+
+* **Return type:**
+  [`Song`](songleaf.model.html.md#songleaf.model.Song)
+
 #### search(query='', `*`, title='', artist='', lyrics='', limit=10)
 
 The kept web songs matching every given constraint, the most query words first.

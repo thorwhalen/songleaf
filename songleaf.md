@@ -1,4 +1,4 @@
-> built 2026-12-22 19:17 UTC from 9891ffd (main) · songleaf 0.0.43. Details: build_info.json
+> built 2026-12-23 10:01 UTC from 5a5951d (main) · songleaf 0.0.43. Details: build_info.json
 
 # index.html.md
 
@@ -239,7 +239,7 @@ or `python -m songleaf sheet "wonderwall oasis"`.
 | [`chord`](_autosummary/songleaf.html.md#songleaf.chord)(at, symbol, \*[, timing])                    | A chord landing on the syllable that starts at offset `at`.                                                                |
 |-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | [`fit_font_size`](_autosummary/songleaf.html.md#songleaf.fit_font_size)(song, \*[, page_size, margin, ...])  | The largest lyric font size at which `song` fits one page in `layout` (default: v1's).                                     |
-| [`get_song`](_autosummary/songleaf.html.md#songleaf.get_song)(key, \*[, sources])                       | The song named by `key` (`"<source>:<id>"`), from the source of that name.                                                 |
+| [`get_song`](_autosummary/songleaf.html.md#songleaf.get_song)(key, \*[, sources])                       | The song named by `key` (`"<source>:<id>"`).                                                                               |
 | [`layout_named`](_autosummary/songleaf.html.md#songleaf.layout_named)(spec, \*[, style])                    | The layout of a spec: options of `LAYOUT_OPTIONS` joined by `+` (`"inline+two-column"`).                                   |
 | [`layout_spec`](_autosummary/songleaf.html.md#songleaf.layout_spec)(spec)                                  | The one spelling of a layout spec, for names: `"Dense"` -> `"dense"`.                                                      |
 | [`make_renderer`](_autosummary/songleaf.html.md#songleaf.make_renderer)([layout])                            | A `(song, output) -> dict` renderer for `layout`, the shape `sheet`'s `renderer=` takes.                                   |
@@ -454,7 +454,10 @@ is the score-snippet provider of a `score` layout (default
 
 ### songleaf.get_song(key, `*`, sources=None)
 
-The song named by `key` (`"<source>:<id>"`), from the source of that name.
+The song named by `key` (`"<source>:<id>"`).
+
+It comes from the source of that name, or else from the first one that holds the
+whole key (`get_key`; see the module’s docstring).
 
 * **Return type:**
   [`Song`](_autosummary/songleaf.model.html.md#songleaf.model.Song)
@@ -2302,6 +2305,13 @@ The kept song `web:<song_id>`.
 * **Return type:**
   [`Song`](_autosummary/songleaf.model.html.md#songleaf.model.Song)
 
+#### get_key(key)
+
+The kept song of a whole key, of any of the `kinds` (`"paste:<id>"`).
+
+* **Return type:**
+  [`Song`](_autosummary/songleaf.model.html.md#songleaf.model.Song)
+
 #### search(query='', `*`, title='', artist='', lyrics='', limit=10)
 
 The kept web songs matching every given constraint, the most query words first.
@@ -3416,7 +3426,10 @@ several through `sources=`; the default is the Kaggle chords-and-lyrics
 corpus, read through `sung`.
 
 A hit’s [`Hit.key`](_autosummary/songleaf.sources.html.md#songleaf.sources.Hit.key) (`"<source>:<id>"`) names the song everywhere: it is
-what [`get_song()`](_autosummary/songleaf.sources.html.md#songleaf.sources.get_song) resolves and what the store is keyed by.
+what [`get_song()`](_autosummary/songleaf.sources.html.md#songleaf.sources.get_song) resolves and what the store is keyed by. A source whose hits carry
+other prefixes than its `name` (the songs the reader brought in: `web:`, `ug:`,
+`paste:`) adds a `get_key(key) -> Song` method, which takes the whole key and raises
+`KeyError` for one it does not hold.
 
 [`search_tiers()`](_autosummary/songleaf.sources.html.md#songleaf.sources.search_tiers) is the one-field search: the songs whose title, artist or lyrics
 match a query, each reported once, in the first of those that matches. A source may answer
@@ -3433,7 +3446,7 @@ pass); any other source is asked three times through `search`.
 
 | [`default_sources`](_autosummary/songleaf.sources.html.md#songleaf.sources.default_sources)()                           | The sources used when none are given, built once per process.                                                                           |
 |----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| [`get_song`](_autosummary/songleaf.sources.html.md#songleaf.sources.get_song)(key, \*[, sources])                | The song named by `key` (`"<source>:<id>"`), from the source of that name.                                                              |
+| [`get_song`](_autosummary/songleaf.sources.html.md#songleaf.sources.get_song)(key, \*[, sources])                | The song named by `key` (`"<source>:<id>"`).                                                                                            |
 | [`kaggle_chords_zip`](_autosummary/songleaf.sources.html.md#songleaf.sources.kaggle_chords_zip)()                         | The corpus zip under the data root (`datasets/` + [`KAGGLE_CHORDS_ZIP`](_autosummary/songleaf.sources.html.md#songleaf.sources.KAGGLE_CHORDS_ZIP)), if there is one. |
 | [`search`](_autosummary/songleaf.sources.html.md#songleaf.sources.search)([query, title, artist, lyrics, ...]) | Search every source and merge the hits, best first.                                                                                     |
 | [`search_tiers`](_autosummary/songleaf.sources.html.md#songleaf.sources.search_tiers)(query, \*[, limit, sources])   | Every source's songs whose title, artist or lyrics match `query`, by where they match.                                                  |
@@ -3622,7 +3635,10 @@ went online for must not be cut by the corpus’s near misses.
 
 ### songleaf.sources.get_song(key, `*`, sources=None)
 
-The song named by `key` (`"<source>:<id>"`), from the source of that name.
+The song named by `key` (`"<source>:<id>"`).
+
+It comes from the source of that name, or else from the first one that holds the
+whole key (`get_key`; see the module’s docstring).
 
 * **Return type:**
   [`Song`](_autosummary/songleaf.model.html.md#songleaf.model.Song)
@@ -4597,18 +4613,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 19:17 UTC** from commit 9891ffd on branch main, for **songleaf 0.0.43** (from pyproject.toml).
+This documentation was built on **2026-12-23 10:01 UTC** from commit 5a5951d on branch main, for **songleaf 0.0.43** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.43) is behind the latest release on PyPI (0.0.44): `pip install songleaf` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 9891ffd0aa5bb1f0cd1870869255f7fcc5200b2f |
+| Commit              | 5a5951df88406840b0b31a854bf06112438f530b |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.43                                   |
+| Tags at this commit | none                                     |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/songleaf   |
 
@@ -4617,9 +4635,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/songleaf                                                           |
-| Run          | 51146232140                                                                   |
+| Run          | 51303765949                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d41c0b9f6c4495ed0c8b0810005fda01488f8b5b (in the history of the built commit) |
+| Event commit | 5a5951df88406840b0b31a854bf06112438f530b (in the history of the built commit) |
 
 ## Tools
 
@@ -4644,13 +4662,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.43, the same as the documented version.
+Latest release: 0.0.44, newer than the documented version (0.0.43).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/songleaf && cd songleaf
-git checkout 9891ffd0aa5bb1f0cd1870869255f7fcc5200b2f
+git checkout 5a5951df88406840b0b31a854bf06112438f530b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
