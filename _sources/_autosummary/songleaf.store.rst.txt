@@ -16,5 +16,6 @@ songleaf.store
    
       data_dir
       file_name_of_key
+      song_stamp
       song_store
    

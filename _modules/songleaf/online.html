@@ -1448,8 +1448,9 @@
 <span class="sd">    (:class:`~songleaf.match.WordIndex`: the query inside the title and artist, or the</span>
 <span class="sd">    title and artist inside the query, typos forgiven); lyrics hold every word.</span>
 
-<span class="sd">    Each kept song is read once per process (title, artist, words): a search lists the</span>
-<span class="sd">    store's keys and reads only the new ones. A file that cannot be read is logged and</span>
+<span class="sd">    Each kept song is read when it is first seen and when it was written again since</span>
+<span class="sd">    (:func:`~songleaf.store.song_stamp`): a search lists the store's keys and reads only</span>
+<span class="sd">    the new and the changed ones (title, artist, words). A file that cannot be read is logged and</span>
 <span class="sd">    skipped, never fatal to a search.</span>
 
 <span class="sd">    Args:</span>
@@ -1466,7 +1467,8 @@
     <span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_store</span> <span class="o">=</span> <span class="n">store</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">kinds</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">kinds</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># (store id, key) -&gt; (title, artist, lyric words, site)</span>
+        <span class="c1"># (store id, key) -&gt; (song_stamp, (title, artist, lyric words, site))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">store</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">MutableMapping</span><span class="p">:</span>
@@ -1484,27 +1486,29 @@
         <span class="k">return</span> <span class="sa">f</span><span class="s2">"given:</span><span class="si">{</span><span class="nb">id</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_store</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_entries</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]:</span>
-<span class="w">        </span><span class="sd">"""``(key, title, artist, lyric words, site)`` of every kept song."""</span>
+<span class="w">        </span><span class="sd">"""``(key, title, artist, lyric words, site)`` of every kept song, as it is now."""</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">songleaf.match</span><span class="w"> </span><span class="kn">import</span> <span class="n">query_words</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">songleaf.store</span><span class="w"> </span><span class="kn">import</span> <span class="n">song_stamp</span>
 
         <span class="n">store</span><span class="p">,</span> <span class="n">where</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">store</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_store_id</span><span class="p">()</span>
         <span class="n">keys</span> <span class="o">=</span> <span class="n">kept_keys</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">kinds</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">kinds</span><span class="p">)</span>
         <span class="n">entries</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
-            <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">where</span><span class="p">,</span> <span class="n">key</span><span class="p">))</span>
-            <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">try</span><span class="p">:</span>
-                    <span class="n">song</span> <span class="o">=</span> <span class="n">store</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - one bad file must not stop search</span>
-                    <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"songleaf: skipping unreadable </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
-                    <span class="k">continue</span>
+            <span class="n">known</span><span class="p">,</span> <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="o">.</span><span class="n">get</span><span class="p">((</span><span class="n">where</span><span class="p">,</span> <span class="n">key</span><span class="p">),</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">stamp</span> <span class="o">=</span> <span class="n">song_stamp</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+                <span class="n">song</span> <span class="o">=</span> <span class="n">store</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">known</span> <span class="o">!=</span> <span class="n">stamp</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - one bad file must not stop search</span>
+                <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"songleaf: skipping unreadable </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">song</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">entry</span> <span class="o">=</span> <span class="p">(</span>
                     <span class="n">song</span><span class="o">.</span><span class="n">title</span><span class="p">,</span>
                     <span class="n">song</span><span class="o">.</span><span class="n">artist</span><span class="p">,</span>
                     <span class="nb">frozenset</span><span class="p">(</span><span class="n">query_words</span><span class="p">(</span><span class="n">song</span><span class="o">.</span><span class="n">text</span><span class="p">)),</span>
                     <span class="n">song</span><span class="o">.</span><span class="n">provenance</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"site"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
                 <span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="p">[(</span><span class="n">where</span><span class="p">,</span> <span class="n">key</span><span class="p">)]</span> <span class="o">=</span> <span class="n">entry</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_index</span><span class="p">[(</span><span class="n">where</span><span class="p">,</span> <span class="n">key</span><span class="p">)]</span> <span class="o">=</span> <span class="n">stamp</span><span class="p">,</span> <span class="n">entry</span>
             <span class="n">entries</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">key</span><span class="p">,</span> <span class="o">*</span><span class="n">entry</span><span class="p">))</span>
         <span class="n">live</span> <span class="o">=</span> <span class="p">{(</span><span class="n">where</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">}</span>
         <span class="k">for</span> <span class="n">gone</span> <span class="ow">in</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_index</span> <span class="k">if</span> <span class="n">k</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">where</span> <span class="ow">and</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">live</span><span class="p">]:</span>
@@ -1645,7 +1649,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=fb92ec9a"></script>
+</div><script src="../../_static/documentation_options.js?v=59e51ddd"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

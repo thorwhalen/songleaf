@@ -359,6 +359,27 @@
 
 
 
+<div class="viewcode-block" id="song_stamp">
+<a class="viewcode-back" href="../../_autosummary/songleaf.store.html#songleaf.song_stamp">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">song_stamp</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""What tells that the song stored under ``key`` is another one than before, without reading it.</span>
+
+<span class="sd">    The time and size of its file, in a store of files; the song itself, in a ``dict``;</span>
+<span class="sd">    ``None`` in any other store, where only reading it would tell.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">store</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+    <span class="n">rootdir</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="s2">"rootdir"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rootdir</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">said</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rootdir</span><span class="p">,</span> <span class="n">file_name_of_key</span><span class="p">(</span><span class="n">key</span><span class="p">)))</span>
+    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">said</span><span class="o">.</span><span class="n">st_mtime_ns</span><span class="p">,</span> <span class="n">said</span><span class="o">.</span><span class="n">st_size</span><span class="p">,</span> <span class="n">said</span><span class="o">.</span><span class="n">st_ino</span></div>
+
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_json_loads</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 
@@ -397,7 +418,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=fb92ec9a"></script>
+</div><script src="../../_static/documentation_options.js?v=59e51ddd"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -1,4 +1,4 @@
-> built 2026-12-23 19:06 UTC from 20ad5f6 (main) · songleaf 0.0.47. Details: build_info.json
+> built 2026-12-23 19:09 UTC from 7f86e42 (main) · songleaf 0.0.48. Details: build_info.json
 
 # index.html.md
 
@@ -2312,8 +2312,9 @@ paste is found again with no request. Each hit’s `source` is its key’s own p
 ([`WordIndex`](_autosummary/songleaf.match.html.md#songleaf.match.WordIndex): the query inside the title and artist, or the
 title and artist inside the query, typos forgiven); lyrics hold every word.
 
-Each kept song is read once per process (title, artist, words): a search lists the
-store’s keys and reads only the new ones. A file that cannot be read is logged and
+Each kept song is read when it is first seen and when it was written again since
+([`song_stamp()`](_autosummary/songleaf.store.html.md#songleaf.store.song_stamp)): a search lists the store’s keys and reads only
+the new and the changed ones (title, artist, words). A file that cannot be read is logged and
 skipped, never fatal to a search.
 
 * **Parameters:**
@@ -3805,10 +3806,11 @@ differ only in letter case never share a file on a case-insensitive file system.
 
 ### Functions
 
-| [`data_dir`](_autosummary/songleaf.store.html.md#songleaf.store.data_dir)(kind)        | The directory holding one kind of data (created if missing).      |
-|------------------------------------------------------------------------|-------------------------------------------------------------------|
-| [`file_name_of_key`](_autosummary/songleaf.store.html.md#songleaf.store.file_name_of_key)(key) | The file name a song key is stored under.                         |
-| [`song_store`](_autosummary/songleaf.store.html.md#songleaf.store.song_store)([rootdir]) | Songs as JSON files in `rootdir` (default: the `songs` data dir). |
+| [`data_dir`](_autosummary/songleaf.store.html.md#songleaf.store.data_dir)(kind)         | The directory holding one kind of data (created if missing).                                |
+|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`file_name_of_key`](_autosummary/songleaf.store.html.md#songleaf.store.file_name_of_key)(key)  | The file name a song key is stored under.                                                   |
+| [`song_stamp`](_autosummary/songleaf.store.html.md#songleaf.store.song_stamp)(store, key) | What tells that the song stored under `key` is another one than before, without reading it. |
+| [`song_store`](_autosummary/songleaf.store.html.md#songleaf.store.song_store)([rootdir])  | Songs as JSON files in `rootdir` (default: the `songs` data dir).                           |
 
 ### songleaf.store.DATA_DIR_ENVVAR *= 'SONGLEAF_DATA_DIR'*
 
@@ -3836,6 +3838,13 @@ every other key’s name even when letter case is ignored.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### songleaf.store.song_stamp(store, key)
+
+What tells that the song stored under `key` is another one than before, without reading it.
+
+The time and size of its file, in a store of files; the song itself, in a `dict`;
+`None` in any other store, where only reading it would tell.
 
 ### songleaf.store.song_store(rootdir=None)
 
@@ -4708,16 +4717,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 19:06 UTC** from commit 20ad5f6 on branch main, for **songleaf 0.0.47** (from pyproject.toml).
+This documentation was built on **2026-12-23 19:09 UTC** from commit 7f86e42 on branch main, for **songleaf 0.0.48** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.48) is behind the latest release on PyPI (0.0.49): `pip install songleaf` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 20ad5f619a3a75c64d16aaaf0299752b47ac0a16 |
+| Commit              | 7f86e42755b66b2101a250733c85b404a1e529d3 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -4728,9 +4739,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/songleaf                                                           |
-| Run          | 51414204416                                                                   |
+| Run          | 51414782345                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 20ad5f619a3a75c64d16aaaf0299752b47ac0a16 (in the history of the built commit) |
+| Event commit | 7f86e42755b66b2101a250733c85b404a1e529d3 (in the history of the built commit) |
 
 ## Tools
 
@@ -4755,13 +4766,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.47, the same as the documented version.
+Latest release: 0.0.49, newer than the documented version (0.0.48).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/songleaf && cd songleaf
-git checkout 20ad5f619a3a75c64d16aaaf0299752b47ac0a16
+git checkout 7f86e42755b66b2101a250733c85b404a1e529d3
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

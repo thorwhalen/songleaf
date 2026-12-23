@@ -24,10 +24,11 @@ differ only in letter case never share a file on a case-insensitive file system.
 
 ### Functions
 
-| [`data_dir`](#songleaf.store.data_dir)(kind)        | The directory holding one kind of data (created if missing).      |
-|------------------------------------------------------------------------|-------------------------------------------------------------------|
-| [`file_name_of_key`](#songleaf.store.file_name_of_key)(key) | The file name a song key is stored under.                         |
-| [`song_store`](#songleaf.store.song_store)([rootdir]) | Songs as JSON files in `rootdir` (default: the `songs` data dir). |
+| [`data_dir`](#songleaf.store.data_dir)(kind)         | The directory holding one kind of data (created if missing).                                |
+|-------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| [`file_name_of_key`](#songleaf.store.file_name_of_key)(key)  | The file name a song key is stored under.                                                   |
+| [`song_stamp`](#songleaf.store.song_stamp)(store, key) | What tells that the song stored under `key` is another one than before, without reading it. |
+| [`song_store`](#songleaf.store.song_store)([rootdir])  | Songs as JSON files in `rootdir` (default: the `songs` data dir).                           |
 
 ### songleaf.store.DATA_DIR_ENVVAR *= 'SONGLEAF_DATA_DIR'*
 
@@ -55,6 +56,13 @@ every other key’s name even when letter case is ignored.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### songleaf.store.song_stamp(store, key)
+
+What tells that the song stored under `key` is another one than before, without reading it.
+
+The time and size of its file, in a store of files; the song itself, in a `dict`;
+`None` in any other store, where only reading it would tell.
 
 ### songleaf.store.song_store(rootdir=None)
 

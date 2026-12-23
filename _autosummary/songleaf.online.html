@@ -810,8 +810,9 @@ imported by URL, pasted), so a song kept by <a class="reference internal" href="
 paste is found again with no request. Each hit’s <code class="docutils literal notranslate"><span class="pre">source</span></code> is its key’s own prefix. Title and artist match word by word, as the corpus does
 (<a class="reference internal" href="songleaf.match.html#songleaf.match.WordIndex" title="songleaf.match.WordIndex"><code class="xref py py-class docutils literal notranslate"><span class="pre">WordIndex</span></code></a>: the query inside the title and artist, or the
 title and artist inside the query, typos forgiven); lyrics hold every word.</p>
-<p>Each kept song is read once per process (title, artist, words): a search lists the
-store’s keys and reads only the new ones. A file that cannot be read is logged and
+<p>Each kept song is read when it is first seen and when it was written again since
+(<a class="reference internal" href="songleaf.store.html#songleaf.store.song_stamp" title="songleaf.store.song_stamp"><code class="xref py py-func docutils literal notranslate"><span class="pre">song_stamp()</span></code></a>): a search lists the store’s keys and reads only
+the new and the changed ones (title, artist, words). A file that cannot be read is logged and
 skipped, never fatal to a search.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1398,7 +1399,7 @@ else <code class="docutils literal notranslate"><span class="pre">$SONGLEAF_WEB_
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=fb92ec9a"></script>
+</div><script src="../_static/documentation_options.js?v=59e51ddd"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

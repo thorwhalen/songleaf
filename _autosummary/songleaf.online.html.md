@@ -345,8 +345,9 @@ paste is found again with no request. Each hit’s `source` is its key’s own p
 ([`WordIndex`](songleaf.match.html.md#songleaf.match.WordIndex): the query inside the title and artist, or the
 title and artist inside the query, typos forgiven); lyrics hold every word.
 
-Each kept song is read once per process (title, artist, words): a search lists the
-store’s keys and reads only the new ones. A file that cannot be read is logged and
+Each kept song is read when it is first seen and when it was written again since
+([`song_stamp()`](songleaf.store.html.md#songleaf.store.song_stamp)): a search lists the store’s keys and reads only
+the new and the changed ones (title, artist, words). A file that cannot be read is logged and
 skipped, never fatal to a search.
 
 * **Parameters:**

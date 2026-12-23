@@ -307,7 +307,10 @@ differ only in letter case never share a file on a case-insensitive file system.
 <tr class="row-even"><td><p><a class="reference internal" href="#songleaf.store.file_name_of_key" title="songleaf.store.file_name_of_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">file_name_of_key</span></code></a>(key)</p></td>
 <td><p>The file name a song key is stored under.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.store.song_store" title="songleaf.store.song_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">song_store</span></code></a>([rootdir])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.store.song_stamp" title="songleaf.store.song_stamp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">song_stamp</span></code></a>(store, key)</p></td>
+<td><p>What tells that the song stored under <code class="docutils literal notranslate"><span class="pre">key</span></code> is another one than before, without reading it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.store.song_store" title="songleaf.store.song_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">song_store</span></code></a>([rootdir])</p></td>
 <td><p>Songs as JSON files in <code class="docutils literal notranslate"><span class="pre">rootdir</span></code> (default: the <code class="docutils literal notranslate"><span class="pre">songs</span></code> data dir).</p></td>
 </tr>
 </tbody>
@@ -345,6 +348,16 @@ every other key’s name even when letter case is ignored.</p>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="songleaf.store.song_stamp">
+<span class="sig-prename descclassname"><span class="pre">songleaf.store.</span></span><span class="sig-name descname"><span class="pre">song_stamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/store.html#song_stamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.store.song_stamp" title="Link to this definition">¶</a></dt>
+<dd><p>What tells that the song stored under <code class="docutils literal notranslate"><span class="pre">key</span></code> is another one than before, without reading it.</p>
+<p>The time and size of its file, in a store of files; the song itself, in a <code class="docutils literal notranslate"><span class="pre">dict</span></code>;
+<code class="docutils literal notranslate"><span class="pre">None</span></code> in any other store, where only reading it would tell.</p>
+<dl class="field-list simple">
 </dl>
 </dd></dl>
 
@@ -416,6 +429,7 @@ every other key’s name even when letter case is ignored.</p>
 <li><a class="reference internal" href="#songleaf.store.DATA_DIR_ENVVAR"><code class="docutils literal notranslate"><span class="pre">DATA_DIR_ENVVAR</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.store.data_dir"><code class="docutils literal notranslate"><span class="pre">data_dir()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.store.file_name_of_key"><code class="docutils literal notranslate"><span class="pre">file_name_of_key()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.store.song_stamp"><code class="docutils literal notranslate"><span class="pre">song_stamp()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.store.song_store"><code class="docutils literal notranslate"><span class="pre">song_store()</span></code></a></li>
 </ul>
 </li>
@@ -428,7 +442,7 @@ every other key’s name even when letter case is ignored.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=fb92ec9a"></script>
+</div><script src="../_static/documentation_options.js?v=59e51ddd"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
