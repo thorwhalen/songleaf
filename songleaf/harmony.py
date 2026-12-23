@@ -229,8 +229,47 @@ def transposition_table(
     }
 
 
+#: A key written out: a note and the name of its mode (``A minor``, ``D dorian``).
+_WRITTEN_KEY_RE = re.compile(r"(?P<root>[A-G][#b]?)\s*(?P<mode>[^\W\d_]+)")
+_MINOR_MODES = frozenset(
+    {"min", "minor", "menor", "aeolian", "dorian", "phrygian", "locrian"}
+)
+_MAJOR_MODES = frozenset(
+    {"maj", "major", "maior", "mayor", "ionian", "lydian", "mixolydian"}
+)
+
+
+def transpose_key_name(name: str, semitones: int) -> str | None:
+    """A key as a chart writes it, moved by ``semitones``; None if it cannot be read.
+
+    Read are a tonic chord (``G``, ``F#m``) and a note with its mode (``A minor``).
+
+    >>> [transpose_key_name(name, 3) for name in ("G", "F#m", "A minor", "D dorian")]
+    ['Bb', 'Am', 'C minor', 'F dorian']
+    >>> transpose_key_name("Sol", 3) is None
+    True
+    """
+    name = str(name).strip().replace("♯", "#").replace("♭", "b")
+    if parsed := parse_chord(name):
+        root, quality = parsed
+        target = Key((root + semitones) % 12, minor=quality == "minor")
+        return transpose_chord(name, semitones, flats=uses_flats(target))
+    match = _WRITTEN_KEY_RE.fullmatch(name)
+    mode = match["mode"].lower() if match else ""
+    if mode not in _MINOR_MODES | _MAJOR_MODES:
+        return None
+    tonic = (_pitch_class(match["root"]) + semitones) % 12
+    target = Key(tonic, minor=mode in _MINOR_MODES)
+    note = key_name(Key(tonic), flats=uses_flats(target))
+    return note + name[match.end("root") :]
+
+
 def transpose(song, semitones: int):
-    """A copy of ``song`` with every chord moved by ``semitones``, spelled for the new key."""
+    """A copy of ``song`` with every chord moved by ``semitones``, spelled for the new key.
+
+    The key written in the song's metadata moves with the chords; one that cannot be read
+    (:func:`transpose_key_name`) is left out, since it no longer names the song's key.
+    """
     from dataclasses import replace
 
     if semitones % 12 == 0:
@@ -243,6 +282,9 @@ def transpose(song, semitones: int):
         else a
         for a in song.annotations
     ]
-    return replace(
-        song, annotations=annotations, meta={**song.meta, "transposed": semitones}
-    )
+    meta = {**song.meta, "transposed": semitones}
+    if meta.get("key"):
+        meta["key"] = transpose_key_name(meta["key"], semitones)
+        if meta["key"] is None:
+            del meta["key"]
+    return replace(song, annotations=annotations, meta=meta)
