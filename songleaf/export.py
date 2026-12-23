@@ -112,7 +112,8 @@ def to_chordpro(song, *, transpose: int = 0) -> str:
             out.append(" ".join(f"[{symbol}]" for _, symbol, _ in own))
         else:
             text = line.text
-            for offset, symbol, _ in sorted(own, key=lambda c: -c[0]):
+            # from the end, so that offsets stay true; chords at one offset keep their order
+            for offset, symbol, _ in sorted(reversed(own), key=lambda c: -c[0]):
                 text = text[:offset] + f"[{symbol}]" + text[offset:]
             out.append(text)
         for _, _, timing in own:
@@ -128,7 +129,7 @@ def to_chordpro(song, *, transpose: int = 0) -> str:
 def _chord_row(own, text: str) -> str:
     """Chord symbols at their columns, pushed right so none touches the one before."""
     row = ""
-    for offset, symbol, _ in sorted(own):
+    for offset, symbol, _ in sorted(own, key=lambda c: c[0]):
         column = max(offset, len(row) + _CHORD_GAP if row else 0)
         row = row.ljust(column) + symbol
     return row

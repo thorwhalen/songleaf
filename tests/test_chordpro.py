@@ -187,6 +187,15 @@ def test_a_chord_after_the_last_word_stays_on_its_line():
     assert chords_of(song) == [(8, "Em"), (13, "G")]
 
 
+def test_chords_at_one_place_keep_their_order_in_exports():
+    from songleaf.export import to_chordpro, to_text
+
+    song = parse_chordpro("la la [G] [D] [Em]\n[D][C]next")
+    assert to_chordpro(song) == "la la[G][D][Em]\n[D][C]next\n"
+    assert to_text(song).splitlines()[0].split() == ["G", "D", "Em"]
+    assert chords_of(parse_chordpro(to_chordpro(song))) == chords_of(song)
+
+
 def test_lines_after_a_section_are_drawn_apart_from_it():
     from songleaf.render import _pieces
 
