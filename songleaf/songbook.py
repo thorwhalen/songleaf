@@ -12,14 +12,11 @@ import io
 from collections.abc import Callable, Sequence
 
 from songleaf.model import Song
-from songleaf.render import make_renderer, usable_font
+from songleaf.render import DenseStyle, make_renderer, usable_font
 
 DFLT_TOC_TITLE = "Songbook"
 DFLT_FOOTER_SIZE = 8.0
 DFLT_TOC_SIZE = 12.0
-#: The fonts of the contents page: those of the sheets, so a title is drawn alike on both.
-TOC_FONT = "DejaVuSans"
-TOC_TITLE_FONT = "DejaVuSans-Bold"
 DFLT_TOC_MARGIN = 56.0
 DFLT_FOOTER_MARGIN = 20.0
 
@@ -114,10 +111,15 @@ def _toc_pdf(title: str, rows: list[dict], *, page_size, size: float):
 
     buffer, canvas, (width, height) = _canvas(page_size)
     margin, lead = DFLT_TOC_MARGIN, size * 1.6
-    font, title_font = usable_font(TOC_FONT), usable_font(TOC_TITLE_FONT)
+    # the fonts of the sheets, so a title is drawn alike on both
+    font = usable_font(DenseStyle.lyric_font)
+    title_font = usable_font(DenseStyle.label_font)
+    title_size = size * 1.8
+    title_width = canvas.stringWidth(title, title_font, title_size)
+    title_size *= min(1, (width - 2 * margin) / max(title_width, 1))
 
     def heading():
-        canvas.setFont(title_font, size * 1.8)
+        canvas.setFont(title_font, title_size)
         canvas.drawString(margin, height - margin, title)
         canvas.setFont(font, size)
         return height - margin - size * 3

@@ -112,3 +112,21 @@ def test_a_title_too_long_for_its_line_is_cut_before_the_page_number(chart):
     [(_, number_at)] = [p for p in placed if p[0] == "2"]
     assert label.endswith("…")
     assert left + stringWidth(label, usable_font("DejaVuSans"), 12) < number_at
+
+
+@pytest.mark.parametrize("title", ["Songbook", "Songs for the summer festival, second evening"])
+def test_the_heading_of_the_contents_fits_the_page(chart, title):
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    from songleaf.parse import parse_chords_over_lyrics
+    from songleaf.render import usable_font
+    from songleaf.songbook import DFLT_TOC_MARGIN, render_songbook
+
+    out = io.BytesIO()
+    render_songbook([("memory:1", parse_chords_over_lyrics(chart))], out, title=title)
+    page, drawn = PdfReader(out).pages[0], []
+    page.extract_text(visitor_text=lambda text, cm, tm, font, size: drawn.append((text.strip(), size)))
+    [size] = [size for text, size in drawn if text == title]
+    width = stringWidth(title, usable_font("DejaVuSans-Bold"), size)
+    assert width <= float(page.mediabox.width) - 2 * DFLT_TOC_MARGIN + 0.1
+    assert size == pytest.approx(21.6) or title != "Songbook"
