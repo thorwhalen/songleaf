@@ -86,3 +86,38 @@ def test_unreachable_s3_serves_the_cache_or_raises(tmp_path, monkeypatch):
     (tmp_path / "c").mkdir()
     (tmp_path / "c" / "f.bin").write_bytes(b"x")
     assert dataset_path("c/f.bin", location=loc) == str(tmp_path / "c" / "f.bin")
+
+
+def _botocore_errors():
+    exceptions = pytest.importorskip("botocore.exceptions")
+    return {
+        "no network": exceptions.EndpointConnectionError(endpoint_url="https://s3.example"),
+        "no credentials": exceptions.NoCredentialsError(),
+        "no profile": exceptions.ProfileNotFound(profile="reader"),
+    }
+
+
+@pytest.mark.parametrize("why", ["no network", "no credentials", "no profile"])
+@pytest.mark.parametrize("where", ["client", "request"])
+def test_the_cache_is_used_when_the_s3_library_cannot_ask(tmp_path, monkeypatch, why, where):
+    error = _botocore_errors()[why]
+
+    class _Refusing(_Client):
+        def head_object(self, **kw):
+            raise error
+
+    class _Store:
+        @property
+        def client(self):
+            if where == "client":
+                raise error
+            return _Refusing({})
+
+    monkeypatch.setattr(datasets, "datasets_store", lambda **kw: _Store())
+    monkeypatch.setenv(datasets.CACHE_DIR_ENVVAR, str(tmp_path))
+    loc = S3Location("b", "pre/")
+    with pytest.raises(type(error)):
+        dataset_path("c/f.bin", location=loc)
+    (tmp_path / "c").mkdir()
+    (tmp_path / "c" / "f.bin").write_bytes(b"x")
+    assert dataset_path("c/f.bin", location=loc) == str(tmp_path / "c" / "f.bin")

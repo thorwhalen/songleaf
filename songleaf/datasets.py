@@ -91,20 +91,35 @@ def _cache_dir() -> str:
     )
 
 
+def _unreachable() -> tuple:
+    """The errors that say that S3 gave no answer: no network, no credentials, no profile."""
+    try:
+        from botocore.exceptions import BotoCoreError  # it derives from Exception alone
+    except ImportError:  # the client is not boto3's
+        return (OSError,)
+    return (OSError, BotoCoreError)
+
+
 def dataset_path(key: str, *, location: S3Location | None = None) -> str:
     """The path of a real file for the dataset ``key`` (relative path), cached if remote.
 
     Local: ``<data root>/datasets/<key>`` (it may not exist). On S3: the object is
     downloaded once to the cache (a missing object leaves no file, so the path
     does not exist) and the cached path is returned; an object whose size changed
-    on S3 is fetched again.
+    on S3 is fetched again. When S3 cannot be asked, the cached copy is returned if
+    there is one, and the error is raised if there is none.
     """
     location = location or s3_location()
     if location is None:
         return os.path.join(data_dir("datasets"), *key.split("/"))
     path = os.path.join(_cache_dir(), *key.split("/"))
-    store = datasets_store(location=location)
-    client, s3_key = store.client, location.prefix + key
+    s3_key = location.prefix + key
+    try:
+        client = datasets_store(location=location).client  # it may want a profile
+    except _unreachable():
+        if os.path.isfile(path):
+            return path
+        raise
     try:
         remote_size = client.head_object(Bucket=location.bucket, Key=s3_key)[
             "ContentLength"
@@ -120,7 +135,7 @@ def dataset_path(key: str, *, location: S3Location | None = None) -> str:
         ):  # S3 refused (credentials, throttling): serve the cache
             return path
         raise
-    except OSError:  # unreachable network: the cached copy, if any, is still good
+    except _unreachable():  # the cached copy, if any, is still good
         if os.path.isfile(path):
             return path
         raise
