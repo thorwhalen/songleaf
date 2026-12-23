@@ -12,11 +12,14 @@ import io
 from collections.abc import Callable, Sequence
 
 from songleaf.model import Song
-from songleaf.render import make_renderer
+from songleaf.render import make_renderer, usable_font
 
 DFLT_TOC_TITLE = "Songbook"
 DFLT_FOOTER_SIZE = 8.0
 DFLT_TOC_SIZE = 12.0
+#: The fonts of the contents page: those of the sheets, so a title is drawn alike on both.
+TOC_FONT = "DejaVuSans"
+TOC_TITLE_FONT = "DejaVuSans-Bold"
 DFLT_TOC_MARGIN = 56.0
 DFLT_FOOTER_MARGIN = 20.0
 
@@ -111,11 +114,12 @@ def _toc_pdf(title: str, rows: list[dict], *, page_size, size: float):
 
     buffer, canvas, (width, height) = _canvas(page_size)
     margin, lead = DFLT_TOC_MARGIN, size * 1.6
+    font, title_font = usable_font(TOC_FONT), usable_font(TOC_TITLE_FONT)
 
     def heading():
-        canvas.setFont("Helvetica-Bold", size * 1.8)
+        canvas.setFont(title_font, size * 1.8)
         canvas.drawString(margin, height - margin, title)
-        canvas.setFont("Helvetica", size)
+        canvas.setFont(font, size)
         return height - margin - size * 3
 
     y = heading()
@@ -125,8 +129,8 @@ def _toc_pdf(title: str, rows: list[dict], *, page_size, size: float):
             y = heading()
         label = " - ".join(filter(None, (row["title"], row["artist"]))) or row["key"]
         number = str(row["page"])
-        room = width - 2 * margin - canvas.stringWidth(number, "Helvetica", size) - 12
-        while label and canvas.stringWidth(label, "Helvetica", size) > room:
+        room = width - 2 * margin - canvas.stringWidth(number, font, size) - 12
+        while label and canvas.stringWidth(label, font, size) > room:
             label = label.rstrip("…")[:-1] + "…"
         canvas.drawString(margin, y, label)
         canvas.drawRightString(width - margin, y, number)

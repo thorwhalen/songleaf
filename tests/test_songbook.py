@@ -80,3 +80,35 @@ def test_the_web_route_serves_the_book(memory_source, tmp_path, monkeypatch):
         client.get("/songbook.pdf", params={"group": "Setlist", "layout": "zz"}).status_code
         == 400
     )
+
+
+@pytest.mark.parametrize("title", ["Kağıt Gemiler", "Χάρτινες Βάρκες", "Бумажные лодки"])
+def test_the_contents_are_drawn_in_the_script_of_the_titles(title, chart):
+    from songleaf.parse import parse_chords_over_lyrics
+    from songleaf.songbook import render_songbook
+
+    song = parse_chords_over_lyrics(chart, meta={"title": title, "artist": "Şirin Ğ"})
+    out = io.BytesIO()
+    render_songbook([("memory:1", song)], out, title=f"{title} ♪")
+    contents = PdfReader(out).pages[0].extract_text()
+    assert f"{title} - Şirin Ğ" in contents and f"{title} ♪" in contents
+
+
+def test_a_title_too_long_for_its_line_is_cut_before_the_page_number(chart):
+    from songleaf.parse import parse_chords_over_lyrics
+    from songleaf.songbook import render_songbook
+
+    song = parse_chords_over_lyrics(chart, meta={"title": "Бумага " * 40})
+    out = io.BytesIO()
+    render_songbook([("memory:1", song)], out)
+    placed = []
+    PdfReader(out).pages[0].extract_text(
+        visitor_text=lambda text, cm, tm, font, size: placed.append((text.strip(), tm[4]))
+    )
+    from songleaf.render import usable_font
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    [(label, left)] = [p for p in placed if p[0].startswith("Бумага")]
+    [(_, number_at)] = [p for p in placed if p[0] == "2"]
+    assert label.endswith("…")
+    assert left + stringWidth(label, usable_font("DejaVuSans"), 12) < number_at
