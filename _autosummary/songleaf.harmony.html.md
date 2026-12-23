@@ -26,6 +26,7 @@ Key(tonic=9, minor=True)
 | [`parse_chord`](#songleaf.harmony.parse_chord)(symbol)                                | `(root pitch class, quality)`, or None for what is not a chord.                     |
 | [`transpose`](#songleaf.harmony.transpose)(song, semitones)                         | A copy of `song` with every chord moved by `semitones`, spelled for the new key.    |
 | [`transpose_chord`](#songleaf.harmony.transpose_chord)(symbol, semitones, \*[, flats])    | `symbol` moved by `semitones`: root and bass move, the rest is kept as written.     |
+| [`transpose_key_name`](#songleaf.harmony.transpose_key_name)(name, semitones, \*[, flats])   | A key as a chart writes it, moved by `semitones`; None if it cannot be read.        |
 | [`transposition_table`](#songleaf.harmony.transposition_table)(symbols, semitones, \*[, key]) | The chords of a song moved by `semitones`, spelled for the new key.                 |
 | [`uses_flats`](#songleaf.harmony.uses_flats)(key)                                    | Whether chords in `key` are spelled with flats (Bb, Eb) rather than sharps.         |
 
@@ -92,6 +93,9 @@ the chart parser would not read as a chord (`is_chord_token`) is not one.
 
 A copy of `song` with every chord moved by `semitones`, spelled for the new key.
 
+The key written in the song’s metadata moves with the chords; one that cannot be read
+([`transpose_key_name()`](#songleaf.harmony.transpose_key_name)) is left out, since it no longer names the song’s key.
+
 ### songleaf.harmony.transpose_chord(symbol, semitones, `*`, flats=False)
 
 `symbol` moved by `semitones`: root and bass move, the rest is kept as written.
@@ -110,6 +114,23 @@ A copy of `song` with every chord moved by `semitones`, spelled for the new key.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### songleaf.harmony.transpose_key_name(name, semitones, `*`, flats=None)
+
+A key as a chart writes it, moved by `semitones`; None if it cannot be read.
+
+Read are a tonic chord (`G`, `F#m`) and a note with its mode (`A minor`).
+`flats` spells the new key with flats or sharps; by default as its signature does.
+
+```pycon
+>>> [transpose_key_name(name, 3) for name in ("G", "F#m", "A minor", "D dorian")]
+['Bb', 'Am', 'C minor', 'F dorian']
+>>> transpose_key_name("Sol", 3) is None
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### songleaf.harmony.transposition_table(symbols, semitones, `*`, key=None)
 

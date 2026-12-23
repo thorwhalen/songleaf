@@ -309,10 +309,13 @@ the key (borrowed, secondary dominant, chromatic).</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#songleaf.harmony.transpose_chord" title="songleaf.harmony.transpose_chord"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transpose_chord</span></code></a>(symbol, semitones, *[, flats])</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">symbol</span></code> moved by <code class="docutils literal notranslate"><span class="pre">semitones</span></code>: root and bass move, the rest is kept as written.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.harmony.transposition_table" title="songleaf.harmony.transposition_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transposition_table</span></code></a>(symbols, semitones, *[, key])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.harmony.transpose_key_name" title="songleaf.harmony.transpose_key_name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transpose_key_name</span></code></a>(name, semitones, *[, flats])</p></td>
+<td><p>A key as a chart writes it, moved by <code class="docutils literal notranslate"><span class="pre">semitones</span></code>; None if it cannot be read.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.harmony.transposition_table" title="songleaf.harmony.transposition_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transposition_table</span></code></a>(symbols, semitones, *[, key])</p></td>
 <td><p>The chords of a song moved by <code class="docutils literal notranslate"><span class="pre">semitones</span></code>, spelled for the new key.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#songleaf.harmony.uses_flats" title="songleaf.harmony.uses_flats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uses_flats</span></code></a>(key)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#songleaf.harmony.uses_flats" title="songleaf.harmony.uses_flats"><code class="xref py py-obj docutils literal notranslate"><span class="pre">uses_flats</span></code></a>(key)</p></td>
 <td><p>Whether chords in <code class="docutils literal notranslate"><span class="pre">key</span></code> are spelled with flats (Bb, Eb) rather than sharps.</p></td>
 </tr>
 </tbody>
@@ -401,6 +404,8 @@ the chart parser would not read as a chord (<code class="docutils literal notran
 <dt class="sig sig-object py" id="songleaf.harmony.transpose">
 <span class="sig-prename descclassname"><span class="pre">songleaf.harmony.</span></span><span class="sig-name descname"><span class="pre">transpose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">song</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">semitones</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/harmony.html#transpose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.harmony.transpose" title="Link to this definition">¶</a></dt>
 <dd><p>A copy of <code class="docutils literal notranslate"><span class="pre">song</span></code> with every chord moved by <code class="docutils literal notranslate"><span class="pre">semitones</span></code>, spelled for the new key.</p>
+<p>The key written in the song’s metadata moves with the chords; one that cannot be read
+(<a class="reference internal" href="#songleaf.harmony.transpose_key_name" title="songleaf.harmony.transpose_key_name"><code class="xref py py-func docutils literal notranslate"><span class="pre">transpose_key_name()</span></code></a>) is left out, since it no longer names the song’s key.</p>
 <dl class="field-list simple">
 </dl>
 </dd></dl>
@@ -422,6 +427,25 @@ the chart parser would not read as a chord (<code class="docutils literal notran
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="songleaf.harmony.transpose_key_name">
+<span class="sig-prename descclassname"><span class="pre">songleaf.harmony.</span></span><span class="sig-name descname"><span class="pre">transpose_key_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">semitones</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">flats</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/songleaf/harmony.html#transpose_key_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#songleaf.harmony.transpose_key_name" title="Link to this definition">¶</a></dt>
+<dd><p>A key as a chart writes it, moved by <code class="docutils literal notranslate"><span class="pre">semitones</span></code>; None if it cannot be read.</p>
+<p>Read are a tonic chord (<code class="docutils literal notranslate"><span class="pre">G</span></code>, <code class="docutils literal notranslate"><span class="pre">F#m</span></code>) and a note with its mode (<code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">minor</span></code>).
+<code class="docutils literal notranslate"><span class="pre">flats</span></code> spells the new key with flats or sharps; by default as its signature does.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">transpose_key_name</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"G"</span><span class="p">,</span> <span class="s2">"F#m"</span><span class="p">,</span> <span class="s2">"A minor"</span><span class="p">,</span> <span class="s2">"D dorian"</span><span class="p">)]</span>
+<span class="go">['Bb', 'Am', 'C minor', 'F dorian']</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">transpose_key_name</span><span class="p">(</span><span class="s2">"Sol"</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
+<span class="go">True</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -521,6 +545,7 @@ distinct chords, in order of first appearance.</p>
 <li><a class="reference internal" href="#songleaf.harmony.parse_chord"><code class="docutils literal notranslate"><span class="pre">parse_chord()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.harmony.transpose"><code class="docutils literal notranslate"><span class="pre">transpose()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.harmony.transpose_chord"><code class="docutils literal notranslate"><span class="pre">transpose_chord()</span></code></a></li>
+<li><a class="reference internal" href="#songleaf.harmony.transpose_key_name"><code class="docutils literal notranslate"><span class="pre">transpose_key_name()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.harmony.transposition_table"><code class="docutils literal notranslate"><span class="pre">transposition_table()</span></code></a></li>
 <li><a class="reference internal" href="#songleaf.harmony.uses_flats"><code class="docutils literal notranslate"><span class="pre">uses_flats()</span></code></a></li>
 </ul>
@@ -534,7 +559,7 @@ distinct chords, in order of first appearance.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=330037c1"></script>
+</div><script src="../_static/documentation_options.js?v=db237671"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

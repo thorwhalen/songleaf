@@ -14,6 +14,7 @@ songleaf.harmony
       parse_chord
       transpose
       transpose_chord
+      transpose_key_name
       transposition_table
       uses_flats
    

@@ -1,4 +1,4 @@
-> built 2026-12-23 10:01 UTC from 5a5951d (main) · songleaf 0.0.43. Details: build_info.json
+> built 2026-12-23 10:07 UTC from b3a4c3b (main) · songleaf 0.0.44. Details: build_info.json
 
 # index.html.md
 
@@ -1066,6 +1066,7 @@ Key(tonic=9, minor=True)
 | [`parse_chord`](_autosummary/songleaf.harmony.html.md#songleaf.harmony.parse_chord)(symbol)                                | `(root pitch class, quality)`, or None for what is not a chord.                     |
 | [`transpose`](_autosummary/songleaf.harmony.html.md#songleaf.harmony.transpose)(song, semitones)                         | A copy of `song` with every chord moved by `semitones`, spelled for the new key.    |
 | [`transpose_chord`](_autosummary/songleaf.harmony.html.md#songleaf.harmony.transpose_chord)(symbol, semitones, \*[, flats])    | `symbol` moved by `semitones`: root and bass move, the rest is kept as written.     |
+| [`transpose_key_name`](_autosummary/songleaf.harmony.html.md#songleaf.harmony.transpose_key_name)(name, semitones, \*[, flats])   | A key as a chart writes it, moved by `semitones`; None if it cannot be read.        |
 | [`transposition_table`](_autosummary/songleaf.harmony.html.md#songleaf.harmony.transposition_table)(symbols, semitones, \*[, key]) | The chords of a song moved by `semitones`, spelled for the new key.                 |
 | [`uses_flats`](_autosummary/songleaf.harmony.html.md#songleaf.harmony.uses_flats)(key)                                    | Whether chords in `key` are spelled with flats (Bb, Eb) rather than sharps.         |
 
@@ -1132,6 +1133,9 @@ the chart parser would not read as a chord (`is_chord_token`) is not one.
 
 A copy of `song` with every chord moved by `semitones`, spelled for the new key.
 
+The key written in the song’s metadata moves with the chords; one that cannot be read
+([`transpose_key_name()`](_autosummary/songleaf.harmony.html.md#songleaf.harmony.transpose_key_name)) is left out, since it no longer names the song’s key.
+
 ### songleaf.harmony.transpose_chord(symbol, semitones, `*`, flats=False)
 
 `symbol` moved by `semitones`: root and bass move, the rest is kept as written.
@@ -1150,6 +1154,23 @@ A copy of `song` with every chord moved by `semitones`, spelled for the new key.
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### songleaf.harmony.transpose_key_name(name, semitones, `*`, flats=None)
+
+A key as a chart writes it, moved by `semitones`; None if it cannot be read.
+
+Read are a tonic chord (`G`, `F#m`) and a note with its mode (`A minor`).
+`flats` spells the new key with flats or sharps; by default as its signature does.
+
+```pycon
+>>> [transpose_key_name(name, 3) for name in ("G", "F#m", "A minor", "D dorian")]
+['Bb', 'Am', 'C minor', 'F dorian']
+>>> transpose_key_name("Sol", 3) is None
+True
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### songleaf.harmony.transposition_table(symbols, semitones, `*`, key=None)
 
@@ -4613,18 +4634,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 10:01 UTC** from commit 5a5951d on branch main, for **songleaf 0.0.43** (from pyproject.toml).
+This documentation was built on **2026-12-23 10:07 UTC** from commit b3a4c3b on branch main, for **songleaf 0.0.44** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.43) is behind the latest release on PyPI (0.0.44): `pip install songleaf` gives newer code than these docs describe.
+- The documented version (0.0.44) is behind the latest release on PyPI (0.0.45): `pip install songleaf` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 5a5951df88406840b0b31a854bf06112438f530b |
+| Commit              | b3a4c3b0535a2cf977f2345cebbe344485bbc331 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -4635,9 +4656,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/songleaf                                                           |
-| Run          | 51303765949                                                                   |
+| Run          | 51305012786                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 5a5951df88406840b0b31a854bf06112438f530b (in the history of the built commit) |
+| Event commit | b3a4c3b0535a2cf977f2345cebbe344485bbc331 (in the history of the built commit) |
 
 ## Tools
 
@@ -4662,13 +4683,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.44, newer than the documented version (0.0.43).
+Latest release: 0.0.45, newer than the documented version (0.0.44).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/songleaf && cd songleaf
-git checkout 5a5951df88406840b0b31a854bf06112438f530b
+git checkout b3a4c3b0535a2cf977f2345cebbe344485bbc331
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

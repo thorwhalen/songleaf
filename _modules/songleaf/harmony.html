@@ -518,25 +518,81 @@
 
 
 
+<span class="c1">#: A key written out: a note and the name of its mode (``A minor``, ``D dorian``).</span>
+<span class="n">_WRITTEN_KEY_RE</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?P&lt;root&gt;[A-G][#b]?)[\s-]*(?P&lt;mode&gt;[^\W\d_]+)"</span><span class="p">)</span>
+<span class="n">_MINOR_MODES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"m"</span><span class="p">,</span> <span class="s2">"min"</span><span class="p">,</span> <span class="s2">"minor"</span><span class="p">,</span> <span class="s2">"menor"</span><span class="p">,</span> <span class="s2">"aeolian"</span><span class="p">,</span> <span class="s2">"dorian"</span><span class="p">,</span> <span class="s2">"phrygian"</span><span class="p">,</span> <span class="s2">"locrian"</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="n">_MAJOR_MODES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"M"</span><span class="p">,</span> <span class="s2">"maj"</span><span class="p">,</span> <span class="s2">"major"</span><span class="p">,</span> <span class="s2">"maior"</span><span class="p">,</span> <span class="s2">"mayor"</span><span class="p">,</span> <span class="s2">"ionian"</span><span class="p">,</span> <span class="s2">"lydian"</span><span class="p">,</span> <span class="s2">"mixolydian"</span><span class="p">}</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="transpose_key_name">
+<a class="viewcode-back" href="../../_autosummary/songleaf.harmony.html#songleaf.harmony.transpose_key_name">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">transpose_key_name</span><span class="p">(</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">semitones</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">flats</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A key as a chart writes it, moved by ``semitones``; None if it cannot be read.</span>
+
+<span class="sd">    Read are a tonic chord (``G``, ``F#m``) and a note with its mode (``A minor``).</span>
+<span class="sd">    ``flats`` spells the new key with flats or sharps; by default as its signature does.</span>
+
+<span class="sd">    &gt;&gt;&gt; [transpose_key_name(name, 3) for name in ("G", "F#m", "A minor", "D dorian")]</span>
+<span class="sd">    ['Bb', 'Am', 'C minor', 'F dorian']</span>
+<span class="sd">    &gt;&gt;&gt; transpose_key_name("Sol", 3) is None</span>
+<span class="sd">    True</span>
+<span class="sd">    """</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"♯"</span><span class="p">,</span> <span class="s2">"#"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"♭"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">parsed</span> <span class="o">:=</span> <span class="n">parse_chord</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+        <span class="n">root</span><span class="p">,</span> <span class="n">quality</span> <span class="o">=</span> <span class="n">parsed</span>
+        <span class="k">if</span> <span class="n">flats</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">flats</span> <span class="o">=</span> <span class="n">uses_flats</span><span class="p">(</span><span class="n">Key</span><span class="p">((</span><span class="n">root</span> <span class="o">+</span> <span class="n">semitones</span><span class="p">)</span> <span class="o">%</span> <span class="mi">12</span><span class="p">,</span> <span class="n">minor</span><span class="o">=</span><span class="n">quality</span> <span class="o">==</span> <span class="s2">"minor"</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">transpose_chord</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">semitones</span><span class="p">,</span> <span class="n">flats</span><span class="o">=</span><span class="n">flats</span><span class="p">)</span>
+    <span class="n">match</span> <span class="o">=</span> <span class="n">_WRITTEN_KEY_RE</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="n">mode</span> <span class="o">=</span> <span class="n">match</span><span class="p">[</span><span class="s2">"mode"</span><span class="p">]</span> <span class="k">if</span> <span class="n">match</span> <span class="k">else</span> <span class="s2">""</span>
+    <span class="n">mode</span> <span class="o">=</span> <span class="n">mode</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">mode</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">mode</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>  <span class="c1"># "m" is minor, "M" major</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_MINOR_MODES</span> <span class="o">|</span> <span class="n">_MAJOR_MODES</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="n">tonic</span> <span class="o">=</span> <span class="p">(</span><span class="n">_pitch_class</span><span class="p">(</span><span class="n">match</span><span class="p">[</span><span class="s2">"root"</span><span class="p">])</span> <span class="o">+</span> <span class="n">semitones</span><span class="p">)</span> <span class="o">%</span> <span class="mi">12</span>
+    <span class="k">if</span> <span class="n">flats</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">flats</span> <span class="o">=</span> <span class="n">uses_flats</span><span class="p">(</span><span class="n">Key</span><span class="p">(</span><span class="n">tonic</span><span class="p">,</span> <span class="n">minor</span><span class="o">=</span><span class="n">mode</span> <span class="ow">in</span> <span class="n">_MINOR_MODES</span><span class="p">))</span>
+    <span class="n">note</span> <span class="o">=</span> <span class="n">key_name</span><span class="p">(</span><span class="n">Key</span><span class="p">(</span><span class="n">tonic</span><span class="p">),</span> <span class="n">flats</span><span class="o">=</span><span class="n">flats</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">note</span> <span class="o">+</span> <span class="n">name</span><span class="p">[</span><span class="n">match</span><span class="o">.</span><span class="n">end</span><span class="p">(</span><span class="s2">"root"</span><span class="p">)</span> <span class="p">:]</span></div>
+
+
+
 <div class="viewcode-block" id="transpose">
 <a class="viewcode-back" href="../../_autosummary/songleaf.harmony.html#songleaf.harmony.transpose">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">transpose</span><span class="p">(</span><span class="n">song</span><span class="p">,</span> <span class="n">semitones</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""A copy of ``song`` with every chord moved by ``semitones``, spelled for the new key."""</span>
+<span class="w">    </span><span class="sd">"""A copy of ``song`` with every chord moved by ``semitones``, spelled for the new key.</span>
+
+<span class="sd">    The key written in the song's metadata moves with the chords; one that cannot be read</span>
+<span class="sd">    (:func:`transpose_key_name`) is left out, since it no longer names the song's key.</span>
+<span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
 
     <span class="k">if</span> <span class="n">semitones</span> <span class="o">%</span> <span class="mi">12</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">song</span>
-    <span class="n">chords</span> <span class="o">=</span> <span class="n">song</span><span class="o">.</span><span class="n">of_kind</span><span class="p">(</span><span class="s2">"chord"</span><span class="p">)</span>
-    <span class="n">table</span> <span class="o">=</span> <span class="n">transposition_table</span><span class="p">([</span><span class="n">a</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="s2">"symbol"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">chords</span><span class="p">],</span> <span class="n">semitones</span><span class="p">)[</span><span class="s2">"chords"</span><span class="p">]</span>
+    <span class="n">symbols</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="s2">"symbol"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">song</span><span class="o">.</span><span class="n">of_kind</span><span class="p">(</span><span class="s2">"chord"</span><span class="p">)]</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">estimate_key</span><span class="p">(</span><span class="n">symbols</span><span class="p">)</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">transposition_table</span><span class="p">(</span><span class="n">symbols</span><span class="p">,</span> <span class="n">semitones</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">key</span><span class="p">)[</span><span class="s2">"chords"</span><span class="p">]</span>
     <span class="n">annotations</span> <span class="o">=</span> <span class="p">[</span>
         <span class="n">replace</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">body</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">a</span><span class="o">.</span><span class="n">body</span><span class="p">,</span> <span class="s2">"symbol"</span><span class="p">:</span> <span class="n">table</span><span class="p">[</span><span class="n">a</span><span class="o">.</span><span class="n">body</span><span class="p">[</span><span class="s2">"symbol"</span><span class="p">]]})</span>
         <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"chord"</span>
         <span class="k">else</span> <span class="n">a</span>
         <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">song</span><span class="o">.</span><span class="n">annotations</span>
     <span class="p">]</span>
-    <span class="k">return</span> <span class="n">replace</span><span class="p">(</span>
-        <span class="n">song</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="n">annotations</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">song</span><span class="o">.</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"transposed"</span><span class="p">:</span> <span class="n">semitones</span><span class="p">}</span>
-    <span class="p">)</span></div>
+    <span class="n">meta</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">song</span><span class="o">.</span><span class="n">meta</span><span class="p">,</span> <span class="s2">"transposed"</span><span class="p">:</span> <span class="n">semitones</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"key"</span><span class="p">):</span>
+        <span class="c1"># spelled as the chords are, which go by the key they are in, written or not</span>
+        <span class="n">flats</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">uses_flats</span><span class="p">(</span><span class="n">Key</span><span class="p">((</span><span class="n">key</span><span class="o">.</span><span class="n">tonic</span> <span class="o">+</span> <span class="n">semitones</span><span class="p">)</span> <span class="o">%</span> <span class="mi">12</span><span class="p">,</span> <span class="n">key</span><span class="o">.</span><span class="n">minor</span><span class="p">))</span> <span class="k">if</span> <span class="n">key</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="p">)</span>
+        <span class="n">meta</span><span class="p">[</span><span class="s2">"key"</span><span class="p">]</span> <span class="o">=</span> <span class="n">transpose_key_name</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"key"</span><span class="p">],</span> <span class="n">semitones</span><span class="p">,</span> <span class="n">flats</span><span class="o">=</span><span class="n">flats</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"key"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">del</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"key"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">replace</span><span class="p">(</span><span class="n">song</span><span class="p">,</span> <span class="n">annotations</span><span class="o">=</span><span class="n">annotations</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="n">meta</span><span class="p">)</span></div>
 
 </pre></div>
         </article>
@@ -566,7 +622,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=330037c1"></script>
+</div><script src="../../_static/documentation_options.js?v=db237671"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
