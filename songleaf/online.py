@@ -1079,8 +1079,9 @@ class StoredWebSource:
     (:class:`~songleaf.match.WordIndex`: the query inside the title and artist, or the
     title and artist inside the query, typos forgiven); lyrics hold every word.
 
-    Each kept song is read once per process (title, artist, words): a search lists the
-    store's keys and reads only the new ones. A file that cannot be read is logged and
+    Each kept song is read when it is first seen and when it was written again since
+    (:func:`~songleaf.store.song_stamp`): a search lists the store's keys and reads only
+    the new and the changed ones (title, artist, words). A file that cannot be read is logged and
     skipped, never fatal to a search.
 
     Args:
@@ -1097,7 +1098,8 @@ class StoredWebSource:
     ):
         self._store = store
         self.kinds = frozenset(kinds)
-        self._index: dict = {}  # (store id, key) -> (title, artist, lyric words, site)
+        # (store id, key) -> (song_stamp, (title, artist, lyric words, site))
+        self._index: dict = {}
 
     @property
     def store(self) -> MutableMapping:
@@ -1115,27 +1117,29 @@ class StoredWebSource:
         return f"given:{id(self._store)}"
 
     def _entries(self) -> list[tuple[str, str, str, frozenset, str]]:
-        """``(key, title, artist, lyric words, site)`` of every kept song."""
+        """``(key, title, artist, lyric words, site)`` of every kept song, as it is now."""
         from songleaf.match import query_words
+        from songleaf.store import song_stamp
 
         store, where = self.store, self._store_id()
         keys = kept_keys(store, kinds=self.kinds)
         entries = []
         for key in keys:
-            entry = self._index.get((where, key))
-            if entry is None:
-                try:
-                    song = store[key]
-                except Exception as error:  # noqa: BLE001 - one bad file must not stop search
-                    log.warning("songleaf: skipping unreadable %s: %s", key, error)
-                    continue
+            known, entry = self._index.get((where, key), (None, None))
+            try:
+                stamp = song_stamp(store, key)
+                song = store[key] if entry is None or known != stamp else None
+            except Exception as error:  # noqa: BLE001 - one bad file must not stop search
+                log.warning("songleaf: skipping unreadable %s: %s", key, error)
+                continue
+            if song is not None:
                 entry = (
                     song.title,
                     song.artist,
                     frozenset(query_words(song.text)),
                     song.provenance.get("site", ""),
                 )
-                self._index[(where, key)] = entry
+                self._index[(where, key)] = stamp, entry
             entries.append((key, *entry))
         live = {(where, key) for key in keys}
         for gone in [k for k in self._index if k[0] == where and k not in live]:

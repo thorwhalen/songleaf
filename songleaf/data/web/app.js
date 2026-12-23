@@ -777,6 +777,7 @@
         });
         if (!response.ok) throw new Error(await errorText(response));
         const info = await response.json();
+        songCache.delete(info.key); // the same text again keeps its key: its title may be another
         navigate({ song: info.key, t: prefs.transposeOf(info.key) }, { state: { from: "search", title: info.title, artist: info.artist } });
       } catch (error) {
         status.textContent = `Not imported: ${error.message}`;
@@ -2297,6 +2298,8 @@
       }
       const match = controls.querySelector(".match");
       if (match) match.hidden = !spelled;
+      // The version is in both URLs: a browser reuses an image of the same URL without asking.
+      params = new URLSearchParams({ ...Object.fromEntries(params), version: info.version || "" });
       const pdfUrl = CONFIG.api + "/sheet.pdf?" + params;
       const facts = [info.font_size && `${Math.round(info.font_size)} pt`, info.pages > 1 && `${info.pages} pages`];
       const pages = [];

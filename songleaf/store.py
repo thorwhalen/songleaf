@@ -85,6 +85,24 @@ def song_store(rootdir: str | None = None) -> MutableMapping[str, Song]:
     )
 
 
+def song_stamp(store, key: str):
+    """What tells that the song stored under ``key`` is another one than before, without reading it.
+
+    The time and size of its file, in a store of files; the song itself, in a ``dict``;
+    ``None`` in any other store, where only reading it would tell.
+    """
+    if isinstance(store, dict):
+        return store[key]
+    rootdir = getattr(store, "rootdir", None)
+    if not isinstance(rootdir, str):
+        return None
+    try:
+        said = os.stat(os.path.join(rootdir, file_name_of_key(key)))
+    except OSError:
+        return None
+    return said.st_mtime_ns, said.st_size, said.st_ino
+
+
 def _json_loads(data: bytes) -> dict:
     import json
 
