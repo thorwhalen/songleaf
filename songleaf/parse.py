@@ -25,7 +25,7 @@ line of chord symbols, column-aligned over the lyric line it belongs to.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Container, Iterable, Mapping
 
 from songleaf.model import Annotation, Song, chord, section
 
@@ -190,6 +190,139 @@ def _bare_chords(line: str) -> list:
     return [(0, symbol) for token in line.split() for _, symbol in _chords_in(token)]
 
 
+class SongBuilder:
+    """Builds a :class:`Song` from a chart read line by line: its lines, chords and sections.
+
+    Shared by the parsers of both chart notations (this module and
+    :mod:`songleaf.chordpro`), which only decide what each line is. A section opened
+    with :meth:`open_section` starts at the next line added, and runs to
+    :meth:`end_section`, to the next section, or to the end of the song. One with no
+    lines of its own is a *marker* ("[Chorus]": play the chorus again), on an empty line.
+
+    >>> builder = SongBuilder()
+    >>> builder.open_section("Chorus")
+    >>> builder.add_line("Sing it slow", [(0, "G")])
+    >>> builder.end_section()
+    >>> builder.add_line("carry the names")
+    >>> song = builder.build()
+    >>> [song.text[a.start : a.end] for a in song.of_kind("section")]
+    ['Sing it slow']
+    """
+
+    def __init__(self):
+        self._lines: list[tuple[str, list]] = []  # (text, [(offset, symbol)])
+        # each section: its label, first line, the line after its last, and marker or not
+        self._sections: list[dict] = []
+        self._markers: set[int] = set()  # the empty lines that carry a marker section
+        self._pending: str | None = None  # a label waiting for its section's first line
+
+    def _is_blank(self, index: int) -> bool:
+        text, chords = self._lines[index]
+        return not text and not chords and index not in self._markers
+
+    def _start_section(self, *, marker: bool) -> None:
+        self._close_last()
+        self._sections.append(
+            {
+                "label": self._pending,
+                "first": len(self._lines),
+                "stop": None,
+                "marker": marker,
+            }
+        )
+        self._pending = None
+
+    def _close_last(self) -> None:
+        if self._sections and self._sections[-1]["stop"] is None:
+            self._sections[-1]["stop"] = len(self._lines)
+
+    def _mark_pending(self) -> None:
+        if self._pending is not None:
+            self._start_section(marker=True)
+            self._markers.add(len(self._lines))
+            self._lines.append(("", []))
+
+    def add_line(self, text: str, chords: Iterable[tuple[int, str]] = ()) -> None:
+        """Add a line of lyrics with its ``(offset, symbol)`` chords; with neither, a blank line."""
+        chords = list(chords)
+        if not text and not chords:
+            return self.add_blank()
+        if self._pending is not None:
+            self._start_section(marker=False)
+        self._lines.append((text, chords))
+
+    def add_blank(self) -> None:
+        """Add an empty line, unless one is there already or a section is about to start."""
+        if self._pending is None and self._lines:
+            if not self._is_blank(len(self._lines) - 1):
+                self._lines.append(("", []))
+
+    def open_section(self, label: str) -> None:
+        """Start a section at the next line; one still waiting for a line is a marker."""
+        self._mark_pending()
+        self._pending = label
+
+    def relabel_section(self, label: str) -> None:
+        """Name the section waiting for its first line, or open one."""
+        self._pending = label
+
+    def end_section(self) -> None:
+        """End the open section here: the lines that follow are in none."""
+        self._mark_pending()
+        self._close_last()
+
+    def build(
+        self,
+        *,
+        meta: Mapping | None = None,
+        provenance: Mapping | None = None,
+        before: Container[int] = (),
+    ) -> Song:
+        """The song. ``before``: positions, among its chords in text order, of the
+        chords that sound ahead of their syllable (``timing="before"``)."""
+        self.end_section()
+        lines = self._lines
+        while lines and self._is_blank(len(lines) - 1):
+            lines.pop()
+
+        starts, offset = [], 0
+        for text, _ in lines:
+            starts.append(offset)
+            offset += len(text) + 1
+
+        placed = [
+            (starts[index] + at, symbol)
+            for index, (_, chords) in enumerate(lines)
+            for at, symbol in chords
+        ]
+        annotations: list[Annotation] = [
+            chord(at, symbol, timing="before" if n in before else "at")
+            for n, (at, symbol) in enumerate(placed)
+        ]
+        for part in self._sections:
+            first, label = part["first"], part["label"]
+            start = starts[first]
+            if part["marker"]:
+                annotations.append(
+                    Annotation(
+                        "section", start, start, {"label": label, "marker": True}
+                    )
+                )
+                continue
+            last = min(part["stop"], len(lines)) - 1
+            while last > first and self._is_blank(last):
+                last -= 1
+            annotations.append(
+                section(start, starts[last] + len(lines[last][0]), label)
+            )
+        return Song(
+            "\n".join(text for text, _ in lines),
+            annotations,
+            meta=dict(meta or {}),
+            provenance=dict(provenance or {}),
+        )
+
+
 def parse_chords_over_lyrics(
     raw: str, *, meta: Mapping | None = None, provenance: Mapping | None = None
 ) -> Song:
@@ -202,81 +335,31 @@ def parse_chords_over_lyrics(
         provenance: Where the text came from, stored as is.
     """
     raw_lines = [line.expandtabs(8).rstrip() for line in re.split(r"\r\n|\r|\n", raw)]
-    lines: list[tuple[str, list]] = []  # (text, [(offset, symbol)])
-    sections: list[tuple[str, int, bool]] = []  # (label, line index, marker)
-    markers: set[int] = set()  # empty lines that carry a marker section
-    pending = None  # a header's label, waiting for the first line of its section
+    builder = SongBuilder()
     meta = dict(meta or {})
-
-    def is_blank(index):
-        text, chords = lines[index]
-        return not text and not chords and index not in markers
-
-    def add(text, chords):
-        nonlocal pending
-        if pending is not None:
-            sections.append((pending, len(lines), False))
-            pending = None
-        lines.append((text, chords))
-
-    def close_pending():
-        # A header with no lines before the next header or the end is a marker
-        # ("[Chorus]": play the chorus again), on an empty line of its own.
-        nonlocal pending
-        if pending is not None:
-            sections.append((pending, len(lines), True))
-            markers.add(len(lines))
-            lines.append(("", []))
-            pending = None
 
     i = 0
     while i < len(raw_lines):
         line = raw_lines[i]
         kind = _kind(line)
         if kind == "blank":
-            if pending is None and lines and not is_blank(len(lines) - 1):
-                lines.append(("", []))
+            builder.add_blank()
         elif kind == "meta":
             meta.update(_meta_of(line))
         elif kind == "header":
-            close_pending()
-            pending, rest = _header(line)
-            if rest:
-                add(*(("", _bare_chords(rest)) if is_chord_line(rest) else (rest, [])))
+            label, rest = _header(line)
+            builder.open_section(label)
+            if rest and is_chord_line(rest):
+                builder.add_line("", _bare_chords(rest))
+            elif rest:
+                builder.add_line(rest)
         elif kind == "chords":
             if i + 1 < len(raw_lines) and _kind(raw_lines[i + 1]) == "lyric":
-                add(*_anchored_chords(line, raw_lines[i + 1]))
+                builder.add_line(*_anchored_chords(line, raw_lines[i + 1]))
                 i += 2
                 continue
-            add("", _bare_chords(line))
+            builder.add_line("", _bare_chords(line))
         elif kind == "lyric":
-            add(line.strip(), [])
+            builder.add_line(line.strip())
         i += 1
-    close_pending()
-
-    while lines and is_blank(len(lines) - 1):
-        lines.pop()
-
-    starts, offset = [], 0
-    for text, _ in lines:
-        starts.append(offset)
-        offset += len(text) + 1
-    text = "\n".join(text for text, _ in lines)
-
-    annotations: list[Annotation] = [
-        chord(starts[index] + at, symbol)
-        for index, (_, chords) in enumerate(lines)
-        for at, symbol in chords
-    ]
-    for k, (label, index, marker) in enumerate(sections):
-        start = starts[index]
-        if marker:
-            annotations.append(
-                Annotation("section", start, start, {"label": label, "marker": True})
-            )
-            continue
-        last = (sections[k + 1][1] if k + 1 < len(sections) else len(lines)) - 1
-        while last > index and is_blank(last):
-            last -= 1
-        annotations.append(section(start, starts[last] + len(lines[last][0]), label))
-    return Song(text, annotations, meta=meta, provenance=dict(provenance or {}))
+    return builder.build(meta=meta, provenance=provenance)

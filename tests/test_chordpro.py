@@ -127,3 +127,54 @@ def test_a_label_right_after_a_chorus_directive_is_one_section():
     song = parse_chordpro("{soc}\n[Chorus]\nla la [G]la\n{eoc}")
     assert song.text == "la la la"
     assert [a.body["label"] for a in song.of_kind("section")] == ["Chorus"]
+
+
+def sections_of(song):
+    return [
+        (a.body["label"], song.text[a.start : a.end], a.body.get("marker", False))
+        for a in song.of_kind("section")
+    ]
+
+
+@pytest.mark.parametrize(
+    "start, end, label",
+    [
+        ("soc", "eoc", "Chorus"),
+        ("start_of_verse", "end_of_verse", "Verse"),
+        ("sob", "eob", "Bridge"),
+    ],
+)
+def test_a_section_ends_at_its_end_directive(start, end, label):
+    song = parse_chordpro(
+        f"{{{start}}}\n[G]Sing it slow\n\nsing it low\n\n{{{end}}}\n\n[D]carry the names\nhome"
+    )
+    assert sections_of(song) == [(label, "Sing it slow\n\nsing it low", False)]
+    assert song.text.endswith("carry the names\nhome")
+
+
+def test_a_section_after_unlabelled_lines_starts_where_it_is_opened():
+    song = parse_chordpro("{soc}\nla\n{eoc}\nplain\n{sov: Verse 2}\nlo\n{eov}\nend")
+    assert sections_of(song) == [("Chorus", "la", False), ("Verse 2", "lo", False)]
+
+
+def test_an_empty_environment_is_a_marker_and_claims_no_later_line():
+    song = parse_chordpro("{soc}\n{eoc}\nplain")
+    assert sections_of(song) == [("Chorus", "", True)]
+    assert song.text == "\nplain"
+
+
+def test_an_end_directive_with_nothing_open_changes_nothing():
+    assert parse_chordpro("{eoc}\nla\n{eoc}\nlo") == parse_chordpro("la\nlo")
+
+
+def test_unlabelled_lines_after_a_chorus_survive_the_export():
+    from songleaf.export import to_chordpro
+
+    song = parse_chordpro("{soc}\n[G]Sing\n{eoc}\ncarry [D]on")
+    again = parse_chordpro(to_chordpro(song))
+    assert again.text == song.text
+    assert again.annotations == song.annotations
+
+
+def test_a_section_of_empty_brackets_only_is_a_marker():
+    assert sections_of(parse_chordpro("la\n{soc}\n[ ]")) == [("Chorus", "", True)]
