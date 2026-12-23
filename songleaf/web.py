@@ -89,6 +89,7 @@ from starlette.requests import (
 
 from songleaf import library, tools
 from songleaf.render import (
+    FONTS_DIR,
     LAYOUT_OPTIONS,
     DenseStyle,
     layout_named,
@@ -242,9 +243,13 @@ class _StoredSong:
 
 
 def _code_digest() -> str:
-    """The same as long as the code of this package is: another version draws otherwise."""
-    code = sorted(Path(__file__).parent.glob("*.py"))
-    return hashlib.sha256(b"".join(path.read_bytes() for path in code)).hexdigest()
+    """The same as long as the code and the fonts of this package are: others draw otherwise."""
+    here = Path(__file__).parent
+    drawn_with = sorted([*here.glob("[!.]*.py"), *FONTS_DIR.glob("[!.]*")])
+    said = hashlib.sha256()
+    for path in drawn_with:
+        said.update(path.read_bytes())
+    return said.hexdigest()
 
 
 def mk_app(

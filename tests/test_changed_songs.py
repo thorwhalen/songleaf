@@ -186,3 +186,20 @@ def test_a_sheet_that_other_code_drew_is_sent_again(store, chart, monkeypatch):
     after = TestClient(mk_app(sources=[], store=store))
     sent = after.get("/sheet.pdf", params={"key": key}, headers={"If-None-Match": tag})
     assert sent.status_code == 200 and sent.headers["etag"] != tag
+
+
+def test_the_digest_of_the_code_follows_the_code_and_the_fonts(tmp_path, monkeypatch):
+    from songleaf import web
+
+    (fonts := tmp_path / "fonts").mkdir()
+    (tmp_path / "web.py").write_text("size = 1")
+    (fonts / "Some.ttf").write_bytes(b"1")
+    monkeypatch.setattr(web, "__file__", str(tmp_path / "web.py"))
+    monkeypatch.setattr(web, "FONTS_DIR", fonts)
+    said = [web._code_digest()]
+    (tmp_path / ".#web.py").symlink_to(tmp_path / "nothing")  # an editor's lock
+    assert web._code_digest() == said[0]
+    for path in (tmp_path / "web.py", fonts / "Some.ttf"):
+        path.write_text("size = 2")
+        said.append(web._code_digest())
+    assert len(set(said)) == 3
