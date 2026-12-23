@@ -114,3 +114,63 @@ def test_a_kept_song_that_did_not_change_is_read_once(tmp_path, chart, monkeypat
     [name] = os.listdir(tmp_path / "songs")
     os.utime(tmp_path / "songs" / name, ns=(1, 1))
     assert source.search("paper boats") and len(read) == 2
+
+
+def test_the_version_of_a_sheet_changes_with_its_song_only(client, chart):
+    def version(**asked):
+        return client.get("/sheet", params={"key": key, **asked}).json()["version"]
+
+    key = _paste(client, chart, "Papre Boats")
+    first = version()
+    assert first == version(transpose=2)
+    _paste(client, chart, "Paper Boats")
+    assert version() != first
+    _paste(client, chart, "Papre Boats")
+    assert version() == first and client.get("/sheet", params={"key": key}).json()["title"] == "Papre Boats"
+
+
+@pytest.mark.parametrize("route", ["/sheet.pdf", "/sheet.png"])
+def test_a_browser_is_told_by_any_process_and_before_drawing_that_it_has_the_sheet(
+    store, chart, monkeypatch, route
+):
+    pytest.importorskip("pypdfium2")
+    one, two = (TestClient(mk_app(sources=[], store=store)) for _ in range(2))
+    key = _paste(one, chart, "Paper Boats")
+    tag = one.get(route, params={"key": key}).headers["etag"]
+    monkeypatch.setattr(render, "render_sheet", None)  # drawing would fail
+    known = two.get(route, params={"key": key}, headers={"If-None-Match": tag})
+    assert (known.status_code, known.headers["etag"]) == (304, tag)
+
+
+def test_two_sheets_of_a_song_have_their_own_tags(client, chart):
+    pytest.importorskip("pypdfium2")
+    key = _paste(client, chart, "Paper Boats")
+    asked = [("/sheet.pdf", {}), ("/sheet.png", {}), ("/sheet.pdf", {"transpose": 1})]
+    tags = [client.get(r, params={"key": key, **kw}).headers["etag"] for r, kw in asked]
+    assert len(set(tags)) == 3
+
+
+def test_a_download_of_a_song_is_asked_for_again(client, chart):
+    key = _paste(client, chart, "Paper Boats")
+    for route in ("/song.cho", "/song.txt", "/sheet.pdf"):
+        assert "no-cache" in client.get(route, params={"key": key}).headers["cache-control"]
+
+
+def test_a_song_with_a_date_in_its_meta_has_a_sheet(chart):
+    import datetime
+
+    from songleaf.parse import parse_chords_over_lyrics
+
+    song = parse_chords_over_lyrics(chart, meta={"title": "Paper Boats", "on": datetime.date(2031, 4, 1)})
+    client = TestClient(mk_app(sources=[], store={"paste:1": song}))
+    assert client.get("/sheet", params={"key": "paste:1"}).status_code == 200
+
+
+def test_a_song_that_goes_while_the_search_runs_is_passed_over(chart):
+    class Going(dict):
+        def __iter__(self):
+            return iter([*super().__iter__(), "paste:gone"])
+
+    store = Going()
+    tools.import_text(chart, title="Paper Boats", store=store)
+    assert [hit.title for hit in StoredWebSource(store).search("paper boats")] == ["Paper Boats"]

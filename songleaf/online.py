@@ -1079,8 +1079,9 @@ class StoredWebSource:
     (:class:`~songleaf.match.WordIndex`: the query inside the title and artist, or the
     title and artist inside the query, typos forgiven); lyrics hold every word.
 
-    Each kept song is read once per process (title, artist, words): a search lists the
-    store's keys and reads only the new ones. A file that cannot be read is logged and
+    Each kept song is read when it is first seen and when it was written again since
+    (:func:`~songleaf.store.song_stamp`): a search lists the store's keys and reads only
+    the new and the changed ones (title, artist, words). A file that cannot be read is logged and
     skipped, never fatal to a search.
 
     Args:
@@ -1124,14 +1125,14 @@ class StoredWebSource:
         keys = kept_keys(store, kinds=self.kinds)
         entries = []
         for key in keys:
-            stamp = song_stamp(store, key)
             known, entry = self._index.get((where, key), (None, None))
-            if entry is None or known != stamp:
-                try:
-                    song = store[key]
-                except Exception as error:  # noqa: BLE001 - one bad file must not stop search
-                    log.warning("songleaf: skipping unreadable %s: %s", key, error)
-                    continue
+            try:
+                stamp = song_stamp(store, key)
+                song = store[key] if entry is None or known != stamp else None
+            except Exception as error:  # noqa: BLE001 - one bad file must not stop search
+                log.warning("songleaf: skipping unreadable %s: %s", key, error)
+                continue
+            if song is not None:
                 entry = (
                     song.title,
                     song.artist,

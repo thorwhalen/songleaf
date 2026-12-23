@@ -2298,6 +2298,8 @@
       }
       const match = controls.querySelector(".match");
       if (match) match.hidden = !spelled;
+      // The version is in both URLs: a browser reuses an image of the same URL without asking.
+      params = new URLSearchParams({ ...Object.fromEntries(params), version: info.version || "" });
       const pdfUrl = CONFIG.api + "/sheet.pdf?" + params;
       const facts = [info.font_size && `${Math.round(info.font_size)} pt`, info.pages > 1 && `${info.pages} pages`];
       const pages = [];
