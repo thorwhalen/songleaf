@@ -171,6 +171,7 @@ def test_unlabelled_lines_after_a_chorus_survive_the_export():
     from songleaf.export import to_chordpro
 
     song = parse_chordpro("{soc}\n[G]Sing\n{eoc}\ncarry [D]on")
+    assert sections_of(song) == [("Chorus", "Sing", False)]
     again = parse_chordpro(to_chordpro(song))
     assert again.text == song.text
     assert again.annotations == song.annotations
@@ -178,3 +179,31 @@ def test_unlabelled_lines_after_a_chorus_survive_the_export():
 
 def test_a_section_of_empty_brackets_only_is_a_marker():
     assert sections_of(parse_chordpro("la\n{soc}\n[ ]")) == [("Chorus", "", True)]
+
+
+def test_a_chord_after_the_last_word_stays_on_its_line():
+    song = parse_chordpro("carry it [Em]\nhome [G]")
+    assert song.text == "carry it\nhome"
+    assert chords_of(song) == [(8, "Em"), (13, "G")]
+
+
+def test_lines_after_a_section_are_drawn_apart_from_it():
+    from songleaf.render import _pieces
+
+    song = parse_chordpro("{soc}\n[G]la la\n{eoc}\nplain one\nplain two")
+    drawn = [(p.text, p.section, p.new_paragraph) for p in _pieces(song)]
+    assert drawn == [
+        ("la la", "Chorus", True),
+        ("plain one", "", True),
+        ("plain two", "", False),
+    ]
+
+
+def test_chords_only_keeps_the_lines_after_a_section_out_of_it():
+    from songleaf.render import chords_only
+
+    song = chords_only(
+        parse_chordpro("{soc}\n[G]la [C]lo\n{eoc}\n\n[D]plain\n\n[E]more")
+    )
+    assert song.text == "G C\n\nD\n\nE"
+    assert sections_of(song) == [("Chorus", "G C", False)]

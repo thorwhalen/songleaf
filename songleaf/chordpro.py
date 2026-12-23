@@ -13,8 +13,8 @@ lines.
 - ``{title}``, ``{artist}``, ``{key}``, ``{capo}``, ``{tempo}`` (and their short
   forms) become metadata.
 - ``{soc}``/``{eoc}`` (and verse, bridge, tab-less variants) and ``{c: label}``
-  comments become ``section`` annotations. An end directive ends the section: lines
-  after it are in none until another starts. A section with no lines of its own is
+  comments become ``section`` annotations. An end directive, of whatever kind, ends
+  the open section: lines after it are in none until another starts. A section with no lines of its own is
   a *marker* (``{"marker": True}``), as in :mod:`songleaf.parse`.
 - ``{x_songleaf_before: 0, 3}`` (written by :func:`songleaf.export.to_chordpro`) marks the
   chords at those positions, counted over the song's chords in text order, as sounding
@@ -135,8 +135,9 @@ def _lyric_line(raw: str) -> tuple[str, list]:
             chords.append((len(text), symbol))
         last = match.end()
     text += raw[last:]
-    shift = len(text) - len(text.lstrip())
-    return text.strip(), [(max(at - shift, 0), symbol) for at, symbol in chords]
+    shift, text = len(text) - len(text.lstrip()), text.strip()
+    # a chord in the margins of the line sits at the text's edge
+    return text, [(min(max(at - shift, 0), len(text)), c) for at, c in chords]
 
 
 def parse_chordpro(
