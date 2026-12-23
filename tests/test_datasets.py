@@ -140,3 +140,13 @@ def test_a_bucket_that_is_no_name_is_an_error_also_with_a_cached_copy(tmp_path, 
     (tmp_path / "f.bin").write_bytes(b"x")
     with pytest.raises(exceptions.ParamValidationError):
         dataset_path("f.bin", location=S3Location("a bucket", ""))
+
+
+def test_the_log_says_when_only_the_cached_copy_is_left(tmp_path, monkeypatch, caplog):
+    monkeypatch.setattr(datasets, "datasets_store", lambda **kw: type("S", (), {"client": _Client({})}))
+    monkeypatch.setenv(datasets.CACHE_DIR_ENVVAR, str(tmp_path))
+    loc = S3Location("b", "elsewhere/")
+    assert dataset_path("f.bin", location=loc) == str(tmp_path / "f.bin") and not caplog.text
+    (tmp_path / "f.bin").write_bytes(b"x")
+    assert dataset_path("f.bin", location=loc) == str(tmp_path / "f.bin")
+    assert "only the cached copy" in caplog.text

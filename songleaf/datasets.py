@@ -143,6 +143,8 @@ def dataset_path(key: str, *, location: S3Location | None = None) -> str:
     except client.exceptions.ClientError as error:
         status = getattr(error, "response", {}).get("Error", {}).get("Code")
         if status in ("404", "NoSuchKey", "NotFound"):
+            if os.path.isfile(path):
+                log.warning("songleaf: S3 has no %s, only the cached copy is left", key)
             return (
                 path  # absent on S3: callers test os.path.isfile, as for a local path
             )
