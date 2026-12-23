@@ -56,10 +56,21 @@ def _song_in(key):
         ("G major", 3, "Bb major"),
         ("A minor", -2, "G minor"),
         ("B♭", 2, "C"),
+        ("A m", 2, "B m"),
+        ("A-minor", 2, "B-minor"),
     ],
 )
 def test_the_written_key_moves_with_the_chords(written, semitones, moved):
     assert transpose(_song_in(written), semitones).meta["key"] == moved
+
+
+def test_the_written_key_is_spelled_as_the_chords_are():
+    song = parse_chords_over_lyrics(
+        "E  D  E  D\nla la la la", meta={"key": "E mixolydian"}
+    )
+    up = transpose(song, 2)
+    assert [a.body["symbol"] for a in up.of_kind("chord")] == ["F#", "E", "F#", "E"]
+    assert up.meta["key"] == "F# mixolydian"
 
 
 def test_an_unreadable_written_key_is_left_out_of_a_transposed_song():
