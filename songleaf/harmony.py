@@ -229,20 +229,73 @@ def transposition_table(
     }
 
 
+#: A key written out: a note and the name of its mode (``A minor``, ``D dorian``).
+_WRITTEN_KEY_RE = re.compile(r"(?P<root>[A-G][#b]?)[\s-]*(?P<mode>[^\W\d_]+)")
+_MINOR_MODES = frozenset(
+    {"m", "min", "minor", "menor", "aeolian", "dorian", "phrygian", "locrian"}
+)
+_MAJOR_MODES = frozenset(
+    {"M", "maj", "major", "maior", "mayor", "ionian", "lydian", "mixolydian"}
+)
+
+
+def transpose_key_name(
+    name: str, semitones: int, *, flats: bool | None = None
+) -> str | None:
+    """A key as a chart writes it, moved by ``semitones``; None if it cannot be read.
+
+    Read are a tonic chord (``G``, ``F#m``) and a note with its mode (``A minor``).
+    ``flats`` spells the new key with flats or sharps; by default as its signature does.
+
+    >>> [transpose_key_name(name, 3) for name in ("G", "F#m", "A minor", "D dorian")]
+    ['Bb', 'Am', 'C minor', 'F dorian']
+    >>> transpose_key_name("Sol", 3) is None
+    True
+    """
+    name = str(name).strip().replace("♯", "#").replace("♭", "b")
+    if parsed := parse_chord(name):
+        root, quality = parsed
+        if flats is None:
+            flats = uses_flats(Key((root + semitones) % 12, minor=quality == "minor"))
+        return transpose_chord(name, semitones, flats=flats)
+    match = _WRITTEN_KEY_RE.fullmatch(name)
+    mode = match["mode"] if match else ""
+    mode = mode if len(mode) == 1 else mode.lower()  # "m" is minor, "M" major
+    if mode not in _MINOR_MODES | _MAJOR_MODES:
+        return None
+    tonic = (_pitch_class(match["root"]) + semitones) % 12
+    if flats is None:
+        flats = uses_flats(Key(tonic, minor=mode in _MINOR_MODES))
+    note = key_name(Key(tonic), flats=flats)
+    return note + name[match.end("root") :]
+
+
 def transpose(song, semitones: int):
-    """A copy of ``song`` with every chord moved by ``semitones``, spelled for the new key."""
+    """A copy of ``song`` with every chord moved by ``semitones``, spelled for the new key.
+
+    The key written in the song's metadata moves with the chords; one that cannot be read
+    (:func:`transpose_key_name`) is left out, since it no longer names the song's key.
+    """
     from dataclasses import replace
 
     if semitones % 12 == 0:
         return song
-    chords = song.of_kind("chord")
-    table = transposition_table([a.body["symbol"] for a in chords], semitones)["chords"]
+    symbols = [a.body["symbol"] for a in song.of_kind("chord")]
+    key = estimate_key(symbols)
+    table = transposition_table(symbols, semitones, key=key)["chords"]
     annotations = [
         replace(a, body={**a.body, "symbol": table[a.body["symbol"]]})
         if a.kind == "chord"
         else a
         for a in song.annotations
     ]
-    return replace(
-        song, annotations=annotations, meta={**song.meta, "transposed": semitones}
-    )
+    meta = {**song.meta, "transposed": semitones}
+    if meta.get("key"):
+        # spelled as the chords are, which go by the key they are in, written or not
+        flats = (
+            uses_flats(Key((key.tonic + semitones) % 12, key.minor)) if key else None
+        )
+        meta["key"] = transpose_key_name(meta["key"], semitones, flats=flats)
+        if meta["key"] is None:
+            del meta["key"]
+    return replace(song, annotations=annotations, meta=meta)
