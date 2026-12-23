@@ -9,7 +9,10 @@ several through ``sources=``; the default is the Kaggle chords-and-lyrics
 corpus, read through ``sung``.
 
 A hit's :attr:`Hit.key` (``"<source>:<id>"``) names the song everywhere: it is
-what :func:`get_song` resolves and what the store is keyed by.
+what :func:`get_song` resolves and what the store is keyed by. A source whose hits carry
+other prefixes than its ``name`` (the songs the reader brought in: ``web:``, ``ug:``,
+``paste:``) adds a ``get_key(key) -> Song`` method, which takes the whole key and raises
+``KeyError`` for one it does not hold.
 
 :func:`search_tiers` is the one-field search: the songs whose title, artist or lyrics
 match a query, each reported once, in the first of those that matches. A source may answer
@@ -645,7 +648,11 @@ def _tiers_through_search(source, query: str, *, limit: int) -> dict[str, list[H
 
 
 def get_song(key: str, *, sources: Sequence | None = None) -> Song:
-    """The song named by ``key`` (``"<source>:<id>"``), from the source of that name."""
+    """The song named by ``key`` (``"<source>:<id>"``).
+
+    It comes from the source of that name, or else from the first one that holds the
+    whole key (``get_key``; see the module's docstring).
+    """
     sources = default_sources() if sources is None else sources
     name, sep, song_id = key.partition(":")
     if not sep:
@@ -658,6 +665,13 @@ def get_song(key: str, *, sources: Sequence | None = None) -> Song:
                 raise
             except KeyError as error:  # the protocol: a source's get raises KeyError
                 raise SongNotFound(f"No song with id {song_id!r} in {name}") from error
+    for source in sources:
+        if hasattr(source, "get_key"):
+            try:
+                return source.get_key(key)
+            except KeyError:
+                continue
     raise SongNotFound(
-        f"No source named {name!r} (sources: {[s.name for s in sources]})"
+        f"No source named {name!r}, and none holds {key!r} "
+        f"(sources: {[s.name for s in sources]})"
     )

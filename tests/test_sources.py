@@ -4,7 +4,8 @@ import pandas as pd
 import pytest
 
 from songleaf.kaggle_index import KaggleChordsIndex, build_kaggle_index
-from songleaf.sources import KaggleChordsSource, get_song, search
+from songleaf.parse import parse_chords_over_lyrics
+from songleaf.sources import KaggleChordsSource, SongNotFound, get_song, search
 
 
 @pytest.fixture(params=["dataframe", "index"])
@@ -86,6 +87,47 @@ def test_get_song_routes_by_source_name(kaggle, memory_source):
         get_song("nowhere:1", sources=[kaggle])
     with pytest.raises(KeyError):
         get_song("no-colon", sources=[kaggle])
+
+
+@pytest.mark.parametrize("key", ["web:lrclib:7", "ug:12", "paste:ab12"])
+def test_get_song_reads_every_kind_of_kept_song_search_finds(key, memory_source):
+    from songleaf.online import StoredWebSource
+
+    kept = parse_chords_over_lyrics("G\nla", meta={"title": "Lantern Light"})
+    sources = [memory_source, StoredWebSource({key: kept})]
+    (hit,) = search("lantern light", sources=sources)
+    assert hit.key == key
+    assert get_song(hit.key, sources=sources) == kept
+    kind = key.partition(":")[0]
+    with pytest.raises(SongNotFound, match="missing"):
+        get_song(f"{kind}:missing", sources=sources)
+
+
+def test_a_source_named_for_the_kind_comes_before_one_that_keeps_it(memory_source):
+    from songleaf.online import StoredWebSource
+
+    memory_source.name = "paste"
+    kept = StoredWebSource({"paste:1": parse_chords_over_lyrics("G\nla")})
+    song = get_song("paste:1", sources=[kept, memory_source])
+    assert song.provenance["source"] == "paste"
+
+
+def test_a_kind_the_kept_source_was_not_given_is_not_read():
+    from songleaf.online import StoredWebSource
+
+    kept = StoredWebSource({"paste:1": parse_chords_over_lyrics("la")}, kinds=("ug",))
+    with pytest.raises(SongNotFound, match="No source named 'paste'"):
+        get_song("paste:1", sources=[kept])
+
+
+def test_a_later_source_is_asked_when_the_first_does_not_hold_the_key():
+    from songleaf import tools
+    from songleaf.online import StoredWebSource
+
+    song = parse_chords_over_lyrics("G\nla", meta={"title": "Lantern"})
+    sources = [StoredWebSource({}), StoredWebSource({"paste:1": song})]
+    assert get_song("paste:1", sources=sources) == song
+    assert tools.song("paste:1", sources=sources, store={})["title"] == "Lantern"
 
 
 def test_a_local_folder_id_never_leaves_the_folder(tmp_path):

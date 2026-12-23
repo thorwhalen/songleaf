@@ -1223,11 +1223,15 @@ class StoredWebSource:
 
     def get(self, song_id: str) -> Song:
         """The kept song ``web:<song_id>``."""
+        return self.get_key(f"{WEB_SOURCE}:{song_id}")
+
+    def get_key(self, key: str) -> Song:
+        """The kept song of a whole key, of any of the ``kinds`` (``"paste:<id>"``)."""
         from songleaf.sources import SongNotFound
 
-        try:
-            return self.store[f"{WEB_SOURCE}:{song_id}"]
-        except (KeyError, ValueError):
-            raise SongNotFound(
-                f"No song {song_id!r} found on the web and kept here"
-            ) from None
+        if key.partition(":")[0] in self.kinds:
+            try:
+                return self.store[key]
+            except (KeyError, ValueError):
+                pass
+        raise SongNotFound(f"No song {key!r} is kept here")
