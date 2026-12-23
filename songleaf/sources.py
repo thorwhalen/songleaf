@@ -9,7 +9,10 @@ several through ``sources=``; the default is the Kaggle chords-and-lyrics
 corpus, read through ``sung``.
 
 A hit's :attr:`Hit.key` (``"<source>:<id>"``) names the song everywhere: it is
-what :func:`get_song` resolves and what the store is keyed by.
+what :func:`get_song` resolves and what the store is keyed by. A source whose hits carry
+other prefixes than its ``name`` (the songs the reader brought in: ``web:``, ``ug:``,
+``paste:``) says so with ``kinds``, the prefixes it answers for, and a
+``get_key(key) -> Song`` method taking the whole key.
 
 :func:`search_tiers` is the one-field search: the songs whose title, artist or lyrics
 match a query, each reported once, in the first of those that matches. A source may answer
@@ -645,19 +648,31 @@ def _tiers_through_search(source, query: str, *, limit: int) -> dict[str, list[H
 
 
 def get_song(key: str, *, sources: Sequence | None = None) -> Song:
-    """The song named by ``key`` (``"<source>:<id>"``), from the source of that name."""
+    """The song named by ``key`` (``"<source>:<id>"``).
+
+    It comes from the source of that name, or else from the first one that keeps songs
+    of that kind (its ``kinds``, read through ``get_key``; see the module's docstring).
+    """
     sources = default_sources() if sources is None else sources
     name, sep, song_id = key.partition(":")
     if not sep:
         raise SongNotFound(f"A song key looks like '<source>:<id>', got {key!r}")
     for source in sources:
         if source.name == name:
-            try:
-                return source.get(song_id)
-            except SongNotFound:
-                raise
-            except KeyError as error:  # the protocol: a source's get raises KeyError
-                raise SongNotFound(f"No song with id {song_id!r} in {name}") from error
-    raise SongNotFound(
-        f"No source named {name!r} (sources: {[s.name for s in sources]})"
-    )
+            read, wanted = source.get, song_id
+            break
+    else:
+        for source in sources:
+            if name in getattr(source, "kinds", ()):
+                read, wanted = source.get_key, key
+                break
+        else:
+            raise SongNotFound(
+                f"No source named {name!r} (sources: {[s.name for s in sources]})"
+            )
+    try:
+        return read(wanted)
+    except SongNotFound:
+        raise
+    except KeyError as error:  # the protocol: a source's get raises KeyError
+        raise SongNotFound(f"No song with id {song_id!r} in {name}") from error
